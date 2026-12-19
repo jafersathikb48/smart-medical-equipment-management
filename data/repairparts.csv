@@ -1,0 +1,244 @@
+id,sme_name,sme_partnumber,sme_quantity,sme_unitcost,sme_linetotal,sme_supplier,sme_maintenancerequest
+d65ed398-a2c9-5683-9718-23a963ea56d8,SpO2 sensor cable,SC-11,2,85,170,Fabrikam Biomed,0c17466a-2bd8-5039-afee-8bc203a6879e
+54476375-0e19-5bde-b36c-59bf4ddf2ee2,Air sensor,AS-1,1,120,120,Contoso Medical,c4682829-6d81-5ed0-92a6-352b6a41e35d
+e046a738-2864-5efd-a4ab-5774f7686eb0,Door latch kit,DL-2,2,60,120,Contoso Medical,e82c1b84-762a-5e64-b8d8-e3566e0586da
+b37c96a4-0d85-56f9-be71-ffc05c59b93a,Battery pack 14.4V,BP-144,2,310,620,Fabrikam Biomed,4c292d08-6f3a-57b6-87f5-f99cc63db545
+23763f3a-8d6c-59b9-9d4d-db3a93e63177,Pressure transducer,PT-90,1,260,260,Fabrikam Biomed,353801e0-4527-535d-b82c-586b09bdbe6f
+bca5ba6e-c41c-517c-81ab-c57a8794ca08,Door latch kit,DL-2,2,60,120,Tailspin Diagnostics,a545d61f-54ce-5a75-932e-a4722fe0c433
+9ebcabcc-5d1d-5240-9362-3e35c1f0f689,Main control board,MCB-7,1,3900,3900,Adatum Respiratory,e463ee72-bec4-5606-b989-bae3137c1629
+078386a8-60cc-5573-a69a-f425fda36c3e,Pressure transducer,PT-90,2,260,520,Fabrikam Biomed,2962b6a2-baf0-5d34-8519-0f6bdeb5130d
+004453f7-c501-538c-b905-b0aeea28da9d,LCD panel 12in,LCD-12,1,640,640,Contoso Medical,eacf9b4e-36ba-5273-8406-b21257363a16
+56b04423-6094-51a5-babb-e53202dbdb7d,LCD panel 12in,LCD-12,1,640,640,Contoso Medical,e20a0c7e-66f9-5384-a6d3-0b28f32fecb2
+0387a436-af8e-5b90-804d-54414aa58c0c,SpO2 sensor cable,SC-11,1,85,85,Contoso Medical,ea3dd635-8ec1-5fa3-8cd8-4bfa0792424d
+a46227e5-f6b1-5932-bbb3-612241c06d2e,Battery pack 10.8V,BP-108,1,150,150,Fabrikam Biomed,d1bc8e48-d9f5-542f-81b6-12cf666d3f66
+3f3b5336-2335-56cf-b977-00fae6a32762,Door latch kit,DL-2,1,60,60,Contoso Medical,5705ba2f-14d3-5273-bfd0-9a2c66709200
+338fe7c7-6e34-5b5e-b7c3-a34de648e351,Keypad membrane,KM-4,1,45,45,Contoso Medical,5705ba2f-14d3-5273-bfd0-9a2c66709200
+fc4d0edf-a872-507d-8c31-6c6ffe3b177b,Pump mechanism,PM-9,1,780,780,Tailspin Diagnostics,14134bae-7e39-582c-83c8-ed56d3a8fa88
+dbacd87e-6d3c-55e1-8871-cdb5a750805e,Flow sensor assembly,FS-220,2,420,840,Adatum Respiratory,cc3069b2-109a-51ba-ae52-76c544befb76
+185826d4-61e5-5394-8ab3-6f45d1129df1,Battery pack 14.4V,BP-144,2,310,620,Adatum Respiratory,cc3069b2-109a-51ba-ae52-76c544befb76
+8fd7f4da-f8f4-5fa5-b18a-9c87a55b20d4,SpO2 sensor cable,SC-11,2,85,170,Fabrikam Biomed,0186569f-0704-5236-a159-367bccf2bf7d
+f5e82590-8488-5ceb-8035-5518a928e6a2,Keypad membrane,KM-4,2,45,90,Contoso Medical,3f812ea8-8c0c-5c60-9fd6-7f35e9f6e55f
+4776fad0-d96b-5da4-b0ef-33f4340c4ec5,Pump mechanism,PM-9,1,780,780,Contoso Medical,3f812ea8-8c0c-5c60-9fd6-7f35e9f6e55f
+f1b3aa19-2f4b-5a53-afb0-23b17f5c3764,X-ray tube,XT-150,1,42000,42000,Northwind Imaging,d0fce5f5-330c-5183-a6ca-0e32e4d86c5b
+98b259f9-92c2-5008-9240-4bbd1ea9e80c,Keypad membrane,KM-4,1,45,45,Tailspin Diagnostics,a58e0b04-e47a-5b4b-b8fc-d9d8fbcdd282
+a898ab24-dba8-544b-980b-de63d1b12d50,Pump mechanism,PM-9,1,780,780,Tailspin Diagnostics,a58e0b04-e47a-5b4b-b8fc-d9d8fbcdd282
+f6b88169-f37f-5171-8f98-b81945d38831,Flow sensor assembly,FS-220,1,420,420,Contoso Medical,445b7f59-0bbb-5b2e-9c00-506a58b9e557
+7ca29c2a-50f2-53ff-b70e-2dac747feda6,Thermal printer,TP-2,2,210,420,Tailspin Diagnostics,78e5322e-c1f8-5f9c-b37f-004ff7439261
+4419a271-b64b-5ca6-8fcf-f7afc6c0df81,Door latch kit,DL-2,1,60,60,Tailspin Diagnostics,aea31e3a-7d22-5046-9f53-d38398d9f452
+5eeeabd2-debf-5656-9ce5-240112a3baab,Door seal gasket,DG-300,1,280,280,Tailspin Diagnostics,bc11c45e-ce74-5167-b99f-dab778293f94
+2c0d0617-a5e4-580f-8953-25028da24e34,Thermal printer,TP-2,2,210,420,Tailspin Diagnostics,bc11c45e-ce74-5167-b99f-dab778293f94
+bf522b5e-0216-5452-920a-7e678ccc012e,Battery pack 10.8V,BP-108,2,150,300,Contoso Medical,24d5d74b-1da1-54cd-953b-31403490a6f8
+1f6b26b5-7d7a-576d-98e0-d484181d500c,Door latch kit,DL-2,1,60,60,Contoso Medical,d8e3f190-cba0-5354-a145-f6a53394fbda
+c1737eef-fbcf-55d9-82c1-c14b5b244a84,Air sensor,AS-1,2,120,240,Tailspin Diagnostics,8288a656-bd0e-57f5-886e-2db6602ea053
+2eea3d7b-7293-5a16-a322-9e858bfa9e93,SpO2 sensor cable,SC-11,1,85,85,Contoso Medical,646270d6-ba41-55ac-b0ee-aa5d8a5ec67b
+04deee51-2220-5331-8682-a950b48ddcf5,Main control board,MCB-7,1,3900,3900,Contoso Medical,dc806774-bc37-5af1-b2f6-3100a1e62430
+c81eb3c0-ad86-5b77-9c02-a4b8f6dec645,Main control board,MCB-7,1,3900,3900,Fabrikam Biomed,f371f3cd-c7ae-569c-9661-16df31acf1bc
+5de3f837-f23f-5364-be2e-116f867b64e2,Flow sensor assembly,FS-220,1,420,420,Fabrikam Biomed,f371f3cd-c7ae-569c-9661-16df31acf1bc
+d664d1ce-aae6-5faa-a43d-e83bd51ff098,NIBP pump,NP-3,1,190,190,Contoso Medical,bbc0c303-9d84-5cea-ac67-b91b2f44b4b1
+a0e59620-ddb0-51be-86ff-a956b1507ddf,Battery pack 10.8V,BP-108,2,150,300,Contoso Medical,bbc0c303-9d84-5cea-ac67-b91b2f44b4b1
+86d6b784-48cf-5e7f-88ba-8906df3142cb,Keypad membrane,KM-4,2,45,90,Tailspin Diagnostics,6f19d1b7-a1e0-5f2e-9ba3-53b57426e22a
+a281c103-95dd-55e4-b0c9-8bc47788a710,Door latch kit,DL-2,2,60,120,Tailspin Diagnostics,6f19d1b7-a1e0-5f2e-9ba3-53b57426e22a
+dc33fa3f-b73b-534a-bfcd-12e2e3f976c4,Gantry slip ring brush set,SR-12,1,3200,3200,Fabrikam Biomed,53c04586-eea5-5a05-b349-b3f6be0ecaad
+58278dc2-9f4b-5135-9fa8-6f3b15540e56,Battery pack 14.4V,BP-144,1,310,310,Adatum Respiratory,13865dfa-7110-575a-ae8b-f58d435c40f2
+20344615-e4d5-517f-8f95-b460685071cc,Gantry slip ring brush set,SR-12,1,3200,3200,Northwind Imaging,6d8f8ed0-a05f-5433-abcd-e46ec715cf87
+81d724a9-d2b8-5f29-8e42-7ae768ba7828,X-ray tube,XT-150,1,42000,42000,Northwind Imaging,6d8f8ed0-a05f-5433-abcd-e46ec715cf87
+fa68836b-6ca0-5c45-aa0b-4096df245c60,Flow sensor assembly,FS-220,1,420,420,Fabrikam Biomed,cf4c4d11-daf5-52b4-a185-1e2b5283317b
+14b8931d-0608-509e-a9ac-d9a1b2de5556,Flow sensor assembly,FS-220,1,420,420,Fabrikam Biomed,99f25237-cf8c-57de-87ca-81c17c758d60
+9ce685a5-a616-5af3-b201-dc20b4832bfe,Battery pack 14.4V,BP-144,1,310,310,Fabrikam Biomed,99f25237-cf8c-57de-87ca-81c17c758d60
+90293d3d-685a-5f70-b55e-469b6a10f0df,Battery pack 10.8V,BP-108,2,150,300,Contoso Medical,24247151-94a7-5c93-86d1-2c91d80bb640
+1a53c3f5-293e-501e-8ff2-8f1a379443af,Keypad membrane,KM-4,2,45,90,Tailspin Diagnostics,815a344b-e3eb-5325-a6bc-09166c08e4da
+703da661-aff6-5d2b-9db4-67d3a351a53a,Output relay board,OR-1,1,1350,1350,Adatum Respiratory,e315fbf0-127e-5bd4-a201-b7222b3f220d
+142a8445-e702-5ebc-876a-504903d008a0,Detector panel,DP-43,1,18500,18500,Northwind Imaging,1bf009da-1085-5e78-80bc-ae8463f9a6ac
+3992dcc5-079f-53bd-83f9-b465db11c844,Door latch kit,DL-2,1,60,60,Contoso Medical,d4e8b846-a6e4-54a2-94eb-509032a16cb6
+ab90bbff-6f45-5e93-8720-40702c46a487,Pump mechanism,PM-9,1,780,780,Contoso Medical,d4e8b846-a6e4-54a2-94eb-509032a16cb6
+66ebba72-1bd2-5858-8273-2fa07b8a3332,SpO2 sensor cable,SC-11,1,85,85,Fabrikam Biomed,3d458e5e-abb2-5834-9524-f2e9153b64a6
+cf5fe0d9-8d76-5e2b-98c5-ba9151259274,Battery pack 10.8V,BP-108,2,150,300,Fabrikam Biomed,14b6ab7b-4faa-5336-a876-12b7c2f52aa1
+ecec9937-ab9d-517c-9a20-5adcb1b86333,Keypad membrane,KM-4,1,45,45,Contoso Medical,27d07858-6d43-512f-8e69-2e2f2d27d48b
+a28ce607-eb1f-5818-815c-8a51c4a6bfb6,Battery pack 10.8V,BP-108,1,150,150,Contoso Medical,292a89d8-055d-5213-935e-67f929120021
+eabb396a-7406-5bdc-8873-8fd8ed192c85,Gantry slip ring brush set,SR-12,1,3200,3200,Northwind Imaging,777974c2-f631-575a-a40c-4b0000651a5e
+65928aa9-b9fb-59b7-bcb2-20c2e96fbabe,Pump mechanism,PM-9,1,780,780,Tailspin Diagnostics,10801f86-8272-5457-bd19-54f2e97bce4f
+6aebc82d-00d4-5f62-b874-338027dc959d,Flow sensor assembly,FS-220,2,420,840,Litware Clinical,1aa15fe6-8462-5ad5-9f8d-f97145841347
+90921162-d2bc-5c48-be32-9e1411db4cd3,Door latch kit,DL-2,1,60,60,Contoso Medical,7e4ba163-795f-5e68-89b1-cc8b56993a09
+4d583110-55a9-5f2d-8f57-8131be7badd7,SpO2 sensor cable,SC-11,2,85,170,Contoso Medical,fb027998-b682-5954-b13b-32ae29821ed4
+1d8ed20f-1f7c-5b09-a5cf-e9946bd3bc28,Air sensor,AS-1,2,120,240,Tailspin Diagnostics,719bf96e-baf8-55a8-9b9e-498e69fc4f69
+b0a1ccc2-e3cb-599b-9042-da62499ffa84,Keypad membrane,KM-4,2,45,90,Tailspin Diagnostics,e5a87e36-cc09-54cf-9761-3a38a379bf5e
+4b8b58de-71b8-5059-91d8-5328e282ba3c,Keypad membrane,KM-4,1,45,45,Tailspin Diagnostics,b02b00ca-3cb7-5d64-b4cb-f60923ba97b5
+89dac598-2ff4-5155-bab7-17a71303f795,SpO2 sensor cable,SC-11,1,85,85,Fabrikam Biomed,4d333187-7555-5888-9b40-ea4d8b6ef772
+480b5112-138c-51cc-9e04-47f4793073fe,Gantry slip ring brush set,SR-12,1,3200,3200,Northwind Imaging,d8cf1e65-7330-5cd4-8fd6-2e3f06a17f39
+0d00feb9-de81-52b1-9f51-4e4616e8ed6f,Battery pack 10.8V,BP-108,2,150,300,Fabrikam Biomed,94bcc9f7-83d5-5e53-9d56-5d752b0c4218
+f26f86f5-fbc0-5efb-8cb3-dff995a0d0ad,Keypad membrane,KM-4,1,45,45,Contoso Medical,8d7196e7-fcbe-5df0-83e1-181eafb2edd1
+efb00681-2686-574f-9b75-bdee71041abc,Air sensor,AS-1,1,120,120,Contoso Medical,8d7196e7-fcbe-5df0-83e1-181eafb2edd1
+2cf08dd4-971a-58d0-a05a-81ac9b528459,Gantry slip ring brush set,SR-12,1,3200,3200,Northwind Imaging,995caa8b-f915-5aa0-929e-3b72ec117817
+ad779195-6aa8-587f-a25c-6f4f88cc82c4,NIBP pump,NP-3,2,190,380,Fabrikam Biomed,7649a973-0258-55b8-8a8c-c94872e04e4a
+8e06146e-9d5e-5760-afbb-9c7ab232008f,Battery pack 14.4V,BP-144,2,310,620,Adatum Respiratory,60f63fde-548a-5008-80d0-c38037ee6463
+0cbdddf5-3331-5083-bd7f-24d89631a2e4,LCD panel 12in,LCD-12,1,640,640,Contoso Medical,90968afa-563e-519b-8aae-09797b9749f3
+91f7007d-ba6b-5dcf-9421-b9a498baa48b,Battery pack 10.8V,BP-108,1,150,150,Contoso Medical,90968afa-563e-519b-8aae-09797b9749f3
+c9c2ec02-143d-5e13-8508-3eed84e52ef9,Gas mixer valve,GM-8,1,980,980,Litware Clinical,9b484a9f-d823-5980-b3c6-b8b46a3e425c
+d1387038-3129-5871-91da-a52dba8a6435,SpO2 sensor cable,SC-11,2,85,170,Contoso Medical,95d2f672-a137-5579-906d-835e1c08ecc9
+15118319-f786-55c0-a76d-090ff5cb309e,Door latch kit,DL-2,2,60,120,Contoso Medical,3df0b966-d64b-5de8-b583-2d86e0612e5d
+6f9d9ea0-90e6-581c-80ba-7cbd74796a9d,Pump mechanism,PM-9,1,780,780,Contoso Medical,3df0b966-d64b-5de8-b583-2d86e0612e5d
+99ce4da1-3d59-528b-9c15-3f260727c1c6,Battery pack 10.8V,BP-108,2,150,300,Fabrikam Biomed,c3cffb8d-7201-59fe-8d1f-99825a48c46c
+27341a90-e531-5967-b376-e769b3d235a3,NIBP pump,NP-3,1,190,190,Contoso Medical,ed9252dd-501e-5370-918c-958d6908363c
+08e1eaf8-f8bb-567e-81c5-5eb3a8f0df6b,Door latch kit,DL-2,1,60,60,Contoso Medical,a01ce625-e0c9-55c8-b59a-036d3c058410
+0adab141-87b4-562b-bdb2-28073b161d9f,Keypad membrane,KM-4,2,45,90,Contoso Medical,a01ce625-e0c9-55c8-b59a-036d3c058410
+ce2071a8-a989-54a1-b500-dcc1b8c432a1,Door latch kit,DL-2,1,60,60,Contoso Medical,6b0dd682-c950-5168-8e1b-2212045f3152
+c8b08c58-7389-58db-9d22-77abb38be8c1,SpO2 sensor cable,SC-11,1,85,85,Litware Clinical,0ee756a3-3446-5522-b435-3803f36b505c
+2599ed81-b358-580d-b62a-46e4b152dcff,Door latch kit,DL-2,2,60,120,Contoso Medical,03ac919a-330c-5253-ba00-c7cb2e7f0c52
+753601f7-74ca-54a6-9159-28e31c3b16d2,Pressure transducer,PT-90,1,260,260,Litware Clinical,9faaa6a1-f409-5ce6-8205-39b413c93842
+93965114-9ed7-5e31-b957-e50d2f074f76,Battery pack 14.4V,BP-144,1,310,310,Litware Clinical,9faaa6a1-f409-5ce6-8205-39b413c93842
+1824a9d5-afbb-501f-ba14-70a69bdd1618,NIBP pump,NP-3,1,190,190,Contoso Medical,9fdbde02-a1d8-53ce-bd3b-ea09d3b5d72f
+33cb2067-d312-5458-a7b0-312d2cfd87d2,SpO2 sensor cable,SC-11,1,85,85,Contoso Medical,9fdbde02-a1d8-53ce-bd3b-ea09d3b5d72f
+164d4ab4-43c6-5afa-ae11-34e2ce3b7382,Door latch kit,DL-2,1,60,60,Contoso Medical,92d9989b-a450-53c8-932a-a2ec63540491
+ddacb962-15a1-506c-ab2b-7d09bf75685a,Air sensor,AS-1,1,120,120,Contoso Medical,92d9989b-a450-53c8-932a-a2ec63540491
+77874182-fad9-5c5c-a8ba-6bd867c0d5ab,Door latch kit,DL-2,2,60,120,Contoso Medical,49a3bd89-c570-5c1d-b647-dd9120783d92
+ab7929ca-c7f5-5385-ba71-37664fda1d1b,Door latch kit,DL-2,2,60,120,Tailspin Diagnostics,d5373916-426a-5890-bf4d-9ffb13035706
+4abe353d-ee3f-5969-9219-16ad5637dfe8,Pump mechanism,PM-9,1,780,780,Tailspin Diagnostics,d5373916-426a-5890-bf4d-9ffb13035706
+30c43b8c-21b2-5cb5-bfa8-a6ad58c34eab,LCD panel 12in,LCD-12,1,640,640,Litware Clinical,bdff0002-019d-5175-bcbc-8c92d99c0681
+424be2df-e9ad-5928-b817-e38dc7ba3b74,NIBP pump,NP-3,2,190,380,Fabrikam Biomed,6d7367d1-32e9-5d73-b042-84ae2c1c19d8
+fa1d9787-c562-5f80-9f96-f36327150844,Battery pack 10.8V,BP-108,1,150,150,Fabrikam Biomed,6d7367d1-32e9-5d73-b042-84ae2c1c19d8
+fab366cd-45b7-52bc-9e81-10121fcbbfac,NIBP pump,NP-3,2,190,380,Contoso Medical,60488720-2395-5321-a539-237ab6ad45ac
+74c7f32b-966c-5a17-9eb1-7ba5e58bc7ba,Flow sensor assembly,FS-220,1,420,420,Adatum Respiratory,6b835ea7-9edb-56f2-91d4-bb7c682f5035
+a7c556da-338f-5890-8385-e47f2241efd1,Heating element,HE-9,1,1650,1650,Tailspin Diagnostics,82b162b6-bebc-5239-8b5f-86e61866438f
+ae2ddfb3-88cc-5aa0-acf8-223f79bab57d,Door seal gasket,DG-300,1,280,280,Tailspin Diagnostics,82b162b6-bebc-5239-8b5f-86e61866438f
+a529be7b-75cf-5331-8ff1-f896ac9c3bd2,Flow sensor assembly,FS-220,1,420,420,Fabrikam Biomed,bcf07d3e-3738-5dc5-85b8-22f33b6dddd2
+af704818-7adf-549e-ac6d-11b439b630d2,Flow sensor assembly,FS-220,1,420,420,Adatum Respiratory,47802283-32c2-5c20-a04e-e5a59d3f3998
+2778679f-6e5e-50a1-989c-0af7c38915c8,Main control board,MCB-7,1,3900,3900,Adatum Respiratory,a2917100-a55b-5c93-b6f2-1299b8fe2e36
+8861db07-acfc-58d7-9510-fe99d40fe6f7,Main control board,MCB-7,1,3900,3900,Adatum Respiratory,2e8eb8b6-0980-5fed-b98b-b05e4c253e02
+ba3b8030-b910-5a1a-a152-cc005269f249,SpO2 sensor cable,SC-11,2,85,170,Fabrikam Biomed,50fe987d-1017-5257-a3df-6a1037687b0e
+f50d49a2-2c17-579c-86e4-fb35451ccf4b,Output relay board,OR-1,1,1350,1350,Adatum Respiratory,cc635f36-9e8b-5c22-8438-07d6e4f12ac4
+89a3e173-9e1c-58a5-989b-287a288405b5,Keypad membrane,KM-4,1,45,45,Tailspin Diagnostics,e2fb312e-47c6-5d66-896d-a3f918d5bedb
+14a17d3a-6ae3-5c39-b046-90d588ecf286,Pump mechanism,PM-9,1,780,780,Tailspin Diagnostics,e2fb312e-47c6-5d66-896d-a3f918d5bedb
+ccb73238-773b-5fb5-b329-5cd2caf6333d,LCD panel 12in,LCD-12,1,640,640,Litware Clinical,632552c6-753c-54ea-87e8-0bd22b198197
+17551262-b3c7-5abe-a557-7e55d7818d5c,NIBP pump,NP-3,1,190,190,Litware Clinical,632552c6-753c-54ea-87e8-0bd22b198197
+ef0be455-7677-5f49-af74-f5eb9f00e7ad,Main control board,MCB-7,1,3900,3900,Litware Clinical,6bbb7f27-efcc-588d-a57c-bd2161f6dbe8
+05ca2e4b-f599-5fed-bf7f-0bfe4da5ad32,SpO2 sensor cable,SC-11,1,85,85,Fabrikam Biomed,96f24ef3-4369-5d51-9b93-779eff0ea84a
+3ad9669d-b4fe-5bad-936c-ed048a29aa46,Gas mixer valve,GM-8,1,980,980,Adatum Respiratory,aec6c39f-eb36-50c5-a518-746f16c6bebe
+88fb5e22-4ebf-5290-bed0-e8b1604c9da0,Door latch kit,DL-2,1,60,60,Tailspin Diagnostics,ac446dab-93b6-5119-89c8-8db797e90b4e
+62f6545a-e041-5f71-8ec0-38ae92a0aa69,SpO2 sensor cable,SC-11,1,85,85,Fabrikam Biomed,b7f87095-1ed0-5aa4-8424-fce03c898ce3
+18c9b6c0-631f-5f2e-8a69-559bebe1fbaf,Pressure transducer,PT-90,1,260,260,Adatum Respiratory,12ce1ba5-6524-5aa0-a2e1-ea84024fb364
+7bfaa444-5975-5a43-9c8d-cfe1c557a903,Foot pedal,FP-2,2,230,460,Litware Clinical,7bb2a1c2-c2aa-5bbe-83a9-d2538f3236c7
+9a1b829c-985a-570c-b6da-f094bb168a96,pH electrode,PH-3,1,690,690,Tailspin Diagnostics,d970be37-5f67-51e5-aace-88e9ab616e41
+304749cd-47fe-5db4-b6a7-41125fc59a24,LCD panel 12in,LCD-12,1,640,640,Contoso Medical,02a53285-77a2-5f66-9109-8aa5c20f0a3f
+9f5fc6b6-c66e-5b45-9382-db340760a533,Battery pack 10.8V,BP-108,1,150,150,Contoso Medical,02a53285-77a2-5f66-9109-8aa5c20f0a3f
+7e777323-2ecd-5b68-a19e-24dbc2fd916d,Flow sensor assembly,FS-220,1,420,420,Adatum Respiratory,b8dc2a66-9595-5282-9176-045d239ae73e
+b865f922-3f5a-551b-b693-24b850f4fa98,Flow sensor assembly,FS-220,2,420,840,Contoso Medical,6747a364-c424-5be8-89b8-98d78072d584
+8ceed101-5bc7-5f41-8160-e5e0a32b2df3,Gas mixer valve,GM-8,1,980,980,Adatum Respiratory,39ff3c40-37ff-5d33-a221-2297e74b764e
+a36b5f9c-c085-5866-9ab4-396cac793675,Keypad membrane,KM-4,1,45,45,Tailspin Diagnostics,c345cad3-e1f1-550e-8201-ded63574f2f3
+724b6f81-1c2d-5ac7-adec-ad6ab3c4ad40,LCD panel 12in,LCD-12,1,640,640,Contoso Medical,d5611978-f1f3-5622-a179-a174a20a926b
+39a8ef19-0702-5fd0-b8a2-2cd43289d86c,LCD panel 12in,LCD-12,1,640,640,Fabrikam Biomed,02f9fb01-a89c-5340-8d3a-bdc037c1134f
+fa7c9ecf-ccec-5cb2-8248-b7ffde20fe69,Gantry slip ring brush set,SR-12,1,3200,3200,Fabrikam Biomed,1b2690ee-835f-5e62-b705-5e0a125e28e9
+0a5c2b10-d116-53a8-9966-f519249e150f,Foot pedal,FP-2,1,230,230,Litware Clinical,e61756c2-7188-50fb-9e0d-07a9b7537641
+0a351b1e-159a-5c24-99ba-95f0dfc84dd7,Main control board,MCB-7,1,3900,3900,Fabrikam Biomed,b05ea142-7429-529e-b73c-f8ae8aa0a1e0
+abcfe20a-63ee-5b90-91dd-10ff796714d9,NIBP pump,NP-3,1,190,190,Contoso Medical,474e3455-b0ac-5fd1-9dd6-df8cd0961d79
+81ef0ace-8f41-55fe-96d3-1722c7b0431b,Pump mechanism,PM-9,1,780,780,Contoso Medical,3b224f8c-3a86-52b7-a89a-0e40029e37f3
+3a137bdd-233a-509f-9fc4-d82ef3a15003,NIBP pump,NP-3,2,190,380,Fabrikam Biomed,a738ae01-358b-5585-9f55-f019e095e29f
+ccbf2d96-3714-53dc-a6ad-fc59a06038d7,Vaporiser interlock,VI-3,1,540,540,Adatum Respiratory,65eb360c-b0c8-55f3-8883-1c38227f336b
+9f353ec8-c629-5c8a-a7c6-e487cb4f8bfc,Door latch kit,DL-2,2,60,120,Contoso Medical,30cd563a-10f7-5258-aee1-60669f833560
+5ce11d97-46f9-5cb4-a087-fb5492b82ad5,NIBP pump,NP-3,2,190,380,Contoso Medical,5f0fd6ab-bb5e-5279-80db-eca28723427c
+6d6a9fd7-3ba5-54cb-9323-0e2fb27d9ed7,Main control board,MCB-7,1,3900,3900,Adatum Respiratory,f3ad0c1c-1c8e-5c37-b636-c7295e8b1ef1
+6734c0ef-09e8-5fb2-9e39-54b7761449e2,Battery pack 10.8V,BP-108,1,150,150,Contoso Medical,1f8abfdf-33d9-5bda-bf3d-9a58d88660fa
+b5f2b071-dfb0-5269-992f-1f92a4e87ede,SpO2 sensor cable,SC-11,2,85,170,Contoso Medical,1f8abfdf-33d9-5bda-bf3d-9a58d88660fa
+5fe60bbf-7901-59d5-a5db-4aba932528f9,Vaporiser interlock,VI-3,1,540,540,Adatum Respiratory,f049ac32-1b5c-52e9-ae78-51bb86668c71
+bd51ffbd-bbc8-5491-874f-d44a7bfa3e6a,Foot pedal,FP-2,1,230,230,Adatum Respiratory,f049ac32-1b5c-52e9-ae78-51bb86668c71
+061881e5-9e51-500b-bd78-6e1e72a7e241,Heating element,HE-9,1,1650,1650,Tailspin Diagnostics,b5172074-8e79-53c3-969e-9a655a7b2751
+25803868-ee37-5bdc-99d0-7ac94f8af402,Door seal gasket,DG-300,1,280,280,Tailspin Diagnostics,b5172074-8e79-53c3-969e-9a655a7b2751
+4105874d-182a-5f27-8144-a0888f30ec0e,Main control board,MCB-7,1,3900,3900,Fabrikam Biomed,1e3dcb2c-8e82-5e0d-93e4-4bd9489d862e
+55b22b74-94cb-5b54-99fe-8a0443cd9ad6,Flow sensor assembly,FS-220,1,420,420,Fabrikam Biomed,1e3dcb2c-8e82-5e0d-93e4-4bd9489d862e
+cb84f40c-97f7-5536-8257-e1f04c94098a,SpO2 sensor cable,SC-11,2,85,170,Fabrikam Biomed,edbadeb4-85fb-55aa-bc2c-70f190db91c8
+ed4152ae-942e-5913-bdf8-6089824a0dee,Main control board,MCB-7,1,3900,3900,Adatum Respiratory,d712613b-bbc1-5c40-8095-bfd20e730efb
+710bfb7d-57a7-5f10-a098-1bc942b58bf9,X-ray tube,XT-150,1,42000,42000,Northwind Imaging,f657e9fb-7c3f-51ff-8d2d-5265dabd7185
+0e46f5a8-d3fc-515b-8ee1-4d062982a82c,Cooling pump,CP-6,1,2100,2100,Northwind Imaging,f657e9fb-7c3f-51ff-8d2d-5265dabd7185
+3a3b39e4-2802-502e-abdf-57e06869969a,SpO2 sensor cable,SC-11,2,85,170,Fabrikam Biomed,566810df-9d4d-5f3d-9fdf-c42b8271b5fa
+3895226b-f843-5198-9643-d7923db8320f,Battery pack 10.8V,BP-108,1,150,150,Fabrikam Biomed,566810df-9d4d-5f3d-9fdf-c42b8271b5fa
+a65c8682-0741-51ad-a041-3b7b7359a76e,Battery pack 14.4V,BP-144,2,310,620,Adatum Respiratory,20cf86ca-6e93-5889-8706-7c95a7711ff3
+fd1056c0-4dde-5c50-a2ba-ceca79bbc67b,Door latch kit,DL-2,1,60,60,Contoso Medical,761606f9-755f-5e0a-86dc-98c22c38bfce
+1c7ca6aa-2866-51e4-b2ca-41c8523838c0,LCD panel 12in,LCD-12,1,640,640,Contoso Medical,2f919486-c05f-5900-a73f-69370e5a6a58
+cca94188-bf3f-5133-977b-d69c7ee9e4a6,NIBP pump,NP-3,2,190,380,Contoso Medical,2f919486-c05f-5900-a73f-69370e5a6a58
+a5e07247-3faa-5725-90d0-2c731b187ead,Door latch kit,DL-2,2,60,120,Tailspin Diagnostics,0ff626ce-a166-5049-bcdb-223108de8c27
+f11c9332-762b-58f8-a22e-5040384a931c,Door latch kit,DL-2,1,60,60,Contoso Medical,65724c68-6252-5a15-a0aa-0c3fca895d6e
+ecdff040-64eb-59ad-b20a-3f554baa9cec,Pressure transducer,PT-90,1,260,260,Adatum Respiratory,ea602f1c-98b0-5240-b1d9-9335740bf778
+33fc05d4-3134-5dec-8ca3-012c3d49fe92,Main control board,MCB-7,1,3900,3900,Adatum Respiratory,32ea2402-a219-5db6-8d0f-fdc3575878ee
+ca52573f-04cb-5247-9e41-35bfb6134d3a,LCD panel 12in,LCD-12,1,640,640,Contoso Medical,fa4391b6-12f6-5c7b-af53-a201dec83584
+b4e87032-c012-53d9-9602-295df188f9a7,SpO2 sensor cable,SC-11,1,85,85,Contoso Medical,fa4391b6-12f6-5c7b-af53-a201dec83584
+d2bfcd62-34e7-5483-a163-6c481dd344f5,Battery pack 10.8V,BP-108,1,150,150,Contoso Medical,b7c96f70-48f0-5ca2-9953-48813e7b99c1
+9e96eaef-fea5-5e98-a42e-23fcd178d256,Pump mechanism,PM-9,1,780,780,Tailspin Diagnostics,f5a4b5d9-4cf6-575e-a352-f1bd623fb154
+e254ee4d-aa49-5a0c-83d5-78377fddbefb,LCD panel 12in,LCD-12,1,640,640,Contoso Medical,3adfe8a2-c181-5301-a051-dd978514815a
+a043fc4d-c3c0-5e21-8b74-67794126e598,Battery pack 10.8V,BP-108,2,150,300,Contoso Medical,b56e37c7-8e18-5abd-8c99-fb4073a7cd3e
+2fbd46a3-6f71-56ad-bef3-177133cc8f25,Pressure transducer,PT-90,1,260,260,Contoso Medical,6dc1efb7-4d8f-5706-b26f-8b312799c809
+0ca251f1-e770-553b-8850-354e9ade37c9,SpO2 sensor cable,SC-11,2,85,170,Fabrikam Biomed,5d6f7495-8fcd-552e-9d68-dba5895aa24a
+dc7b96f2-3c14-5bf4-8896-6c708d145550,Output relay board,OR-1,1,1350,1350,Adatum Respiratory,6a3b2e50-0464-5ef0-b1f7-d1624af2b958
+1719320a-c342-5c9a-ac2a-d71d5670955e,Vaporiser interlock,VI-3,1,540,540,Adatum Respiratory,a478aaec-9df7-55ac-a3f4-dad1ee43f87e
+11debe97-e2ea-52ae-8f3f-68f24b0241d5,Battery pack 10.8V,BP-108,1,150,150,Fabrikam Biomed,77b356fc-f9f3-54de-a4e3-8221d4807e3e
+bc7f9fa8-6bf7-5186-9c1f-a26141f2b5cd,LCD panel 12in,LCD-12,1,640,640,Fabrikam Biomed,6475e238-f401-5b55-9f33-b7dd37ff58ec
+3fe5cc69-a129-5705-a7b9-06605d2e87bc,Gantry slip ring brush set,SR-12,1,3200,3200,Northwind Imaging,80f365f2-8c66-5095-adec-cd008064c454
+d84c06a9-6d7d-5af2-b6fd-02cd9c93e3b3,Flow sensor assembly,FS-220,1,420,420,Fabrikam Biomed,3f7865f9-35d7-5a48-a5a4-088854f3ab47
+ea52eb46-91a8-5702-8af8-135a80eb6003,Pressure transducer,PT-90,1,260,260,Fabrikam Biomed,3f7865f9-35d7-5a48-a5a4-088854f3ab47
+a0c6d2aa-e102-5193-b457-13b2d6884241,Ultrasound probe,UP-5C,1,6400,6400,Litware Clinical,123d5a6c-ed6e-54ad-b410-9d12ccdbb311
+022a9f22-d1d7-5deb-b6b5-f99b99ac2e49,NIBP pump,NP-3,1,190,190,Contoso Medical,0523199e-22ab-519d-8aca-d7c18fb4c8dd
+1838146f-0104-5ba6-8dd9-f08ff0873e5b,LCD panel 12in,LCD-12,1,640,640,Contoso Medical,0523199e-22ab-519d-8aca-d7c18fb4c8dd
+d0d1ab1e-3844-59c6-8fe1-c07ba71201a9,Main control board,MCB-7,1,3900,3900,Adatum Respiratory,ca1c944b-9d30-576a-8bc9-a5e5c8ee4142
+62d4c01e-a439-5f7c-b1f6-9a25543ed18b,Gas mixer valve,GM-8,1,980,980,Litware Clinical,4269b123-74e4-56ca-88f0-6f5f1d405d90
+ab67a4f6-0f16-5ac1-9eca-c871383c6bf8,Pressure transducer,PT-90,2,260,520,Contoso Medical,665185d4-4843-5780-83a2-fc971452efa5
+aeb32372-9a89-50ca-a424-c3122ab74572,Flow sensor assembly,FS-220,1,420,420,Contoso Medical,665185d4-4843-5780-83a2-fc971452efa5
+86198985-9f89-5032-8de7-f11045c0ef14,X-ray tube,XT-150,1,42000,42000,Northwind Imaging,06e92c88-28b8-5a1e-9d5c-aa71b86b3841
+5180126c-032e-52d8-af35-13d06a1d5f52,Cooling pump,CP-6,1,2100,2100,Northwind Imaging,06e92c88-28b8-5a1e-9d5c-aa71b86b3841
+6acb396d-eadf-5ac8-a85a-ff4d67bc05a4,NIBP pump,NP-3,2,190,380,Contoso Medical,396d851c-9761-594f-b9d9-2b0e66a5a415
+24a6582d-442e-5f67-9e58-28be8069dc7a,Pump mechanism,PM-9,1,780,780,Contoso Medical,5ed87441-e17c-508f-bca7-d11c3bfa8227
+85bb6586-58ec-5dc5-9fa9-bba71d8b2757,Air sensor,AS-1,2,120,240,Contoso Medical,5ed87441-e17c-508f-bca7-d11c3bfa8227
+79a9cd12-1c28-536c-9ecc-fe6634d828f2,Pressure transducer,PT-90,1,260,260,Adatum Respiratory,637641e0-efd9-5c61-b972-06c14b8f9ad3
+d45e32f3-9c2f-5270-a2e7-54ad201106eb,LCD panel 12in,LCD-12,1,640,640,Fabrikam Biomed,25c8aeaa-6875-5be7-a61b-2de344f7f6ed
+a7a2ed2a-2c24-5f00-8cde-9b14143d097f,Keypad membrane,KM-4,1,45,45,Tailspin Diagnostics,51750f88-b2ab-5792-ae50-8ba14ee7a47e
+bf791503-cb97-5571-8427-3416901ff9a2,Door latch kit,DL-2,2,60,120,Tailspin Diagnostics,51750f88-b2ab-5792-ae50-8ba14ee7a47e
+054f9503-1e84-507a-8b8a-6c3408875782,Battery pack 14.4V,BP-144,1,310,310,Adatum Respiratory,fe2d5502-770f-58b0-aedf-05703088e6f7
+7896ab16-2f77-53c0-8070-103b0ab3acb7,NIBP pump,NP-3,2,190,380,Fabrikam Biomed,ea3b401c-fb3d-56d6-a439-afe26ff6b112
+7793c2d0-71fe-5a4c-96de-e089cc949ac4,SpO2 sensor cable,SC-11,2,85,170,Fabrikam Biomed,ea3b401c-fb3d-56d6-a439-afe26ff6b112
+b7837add-bcfe-5208-9b38-9b3c26e020f0,NIBP pump,NP-3,1,190,190,Fabrikam Biomed,259aff7d-6852-51f1-ac0d-fe4553063fd1
+d026d7b6-f9ec-5774-88b6-3323faefeaaa,Battery pack 10.8V,BP-108,1,150,150,Contoso Medical,f218d091-35ae-52a2-945c-107af2d0dfb2
+10db96bb-0bb2-5c66-8c2d-08efccdb9786,Pump mechanism,PM-9,1,780,780,Tailspin Diagnostics,b1f17db5-cc34-5b8c-a705-277888dc4a77
+4c54283c-5070-542f-a258-92227ac81ab2,Flow sensor assembly,FS-220,2,420,840,Adatum Respiratory,958c86d9-eaf1-5512-a441-7d204096b1f5
+a324a041-b630-5559-b244-b16125cf9673,LCD panel 12in,LCD-12,1,640,640,Fabrikam Biomed,97951cb3-3665-50fa-ab7c-75ec77e18965
+17d58b4b-ac0e-54b2-9881-ff7370d5fdf1,Keypad membrane,KM-4,2,45,90,Contoso Medical,dc33a560-a7e5-5ea3-b799-d1acf2d8f25a
+bf4a846e-14a9-5ff2-bf4e-8b5bb3b62057,Pump mechanism,PM-9,1,780,780,Tailspin Diagnostics,4fd387fa-ee7a-52bf-a120-835131e1bca0
+689a236a-30d4-50cf-a280-0c5a449f9229,SpO2 sensor cable,SC-11,2,85,170,Contoso Medical,3c1db703-c436-591d-82ce-073e60084f9a
+d98d54df-a089-5e77-be94-f4e0955ccb3b,Main control board,MCB-7,1,3900,3900,Contoso Medical,d4001e3d-6d01-5934-ad5e-b2cb7f8ce2f2
+64bb843b-80eb-5a72-949c-c13f9b53cd74,NIBP pump,NP-3,2,190,380,Contoso Medical,4cca2a76-5944-5e09-a382-35c4ca9b09c2
+d1454d47-42e8-54be-a897-a9bde70d2cd1,Gantry slip ring brush set,SR-12,1,3200,3200,Northwind Imaging,a8c7ef9c-c395-5e4b-b3dd-ac7045c5f1fc
+96a7aafe-8f9b-5677-967f-c35bf6f2d694,Door seal gasket,DG-300,1,280,280,Tailspin Diagnostics,d2cdff38-fdd6-59ba-bb82-7968ed5814a9
+130b699c-80d0-5cd0-a808-75e34f3c4196,Heating element,HE-9,1,1650,1650,Tailspin Diagnostics,d2cdff38-fdd6-59ba-bb82-7968ed5814a9
+52cba9ea-69b3-5287-8f5f-fbd47aca5f55,LCD panel 12in,LCD-12,1,640,640,Contoso Medical,84fc8f16-9d38-56d5-b589-0943a03a3751
+151527ba-dfdc-52e3-b5d9-06e361acf11f,Battery pack 10.8V,BP-108,2,150,300,Contoso Medical,84fc8f16-9d38-56d5-b589-0943a03a3751
+aadb1d28-2a0d-539a-8749-5a4cbc02c4a6,SpO2 sensor cable,SC-11,2,85,170,Contoso Medical,c85b94cb-ef5c-577a-835b-00a941d92bd3
+00f8f0c9-38bf-5685-a942-c3cdeec83110,Air sensor,AS-1,1,120,120,Tailspin Diagnostics,bdad3dd7-a69d-5a19-8227-1d5df0536a78
+ea8f2147-12e8-573c-acd0-0aa0b23fd44c,Battery pack 10.8V,BP-108,1,150,150,Fabrikam Biomed,8a09438d-95a3-5d94-94a4-915444b8c754
+0f6d60be-736b-50d8-a64a-f75d1ba69d23,NIBP pump,NP-3,2,190,380,Fabrikam Biomed,8a09438d-95a3-5d94-94a4-915444b8c754
+06c9b864-6647-5e2f-8af7-7deb6aa50982,NIBP pump,NP-3,2,190,380,Fabrikam Biomed,44155896-3c93-58e2-8e1f-bd277f3f59c3
+f9b14c77-0d07-5827-ac79-7c46a8f10704,NIBP pump,NP-3,2,190,380,Fabrikam Biomed,a73a94fa-9cbd-5cd3-af2c-b1570ef06672
+1509010f-4837-5ea1-bd68-a5de5918e9fa,Cooling pump,CP-6,1,2100,2100,Fabrikam Biomed,2eead91c-e4ff-5fac-b6ad-2c1a709c4f35
+6f05a7c8-fb07-51d3-86c7-3c14bb61b1a3,Gantry slip ring brush set,SR-12,1,3200,3200,Fabrikam Biomed,2eead91c-e4ff-5fac-b6ad-2c1a709c4f35
+b1e57a92-0098-5520-9b52-79a3e12529b4,Air sensor,AS-1,1,120,120,Tailspin Diagnostics,4b8c6fcc-2476-51a9-bcc2-4942c61c9490
+90ab0eb6-5a65-516d-a018-31914e57bfcd,Door latch kit,DL-2,1,60,60,Tailspin Diagnostics,4b8c6fcc-2476-51a9-bcc2-4942c61c9490
+7a79f3a8-fbe6-5014-8c1e-d8f3d86e3036,Vaporiser interlock,VI-3,1,540,540,Adatum Respiratory,efbfce76-32ff-5189-b635-015cf16736e0
+69db8ef2-7f86-548d-893a-e22d0d56f081,Keypad membrane,KM-4,2,45,90,Tailspin Diagnostics,957cfdbc-2f03-5a93-bc67-2cbcf2806635
+605e6c18-1054-54cc-8f92-73903476a34f,SpO2 sensor cable,SC-11,2,85,170,Fabrikam Biomed,0f924577-f1d3-5984-9bdd-96904459349e
+080a0a66-af0d-589f-a80d-aca781ad355d,NIBP pump,NP-3,2,190,380,Fabrikam Biomed,0f924577-f1d3-5984-9bdd-96904459349e
+3dfb8268-106a-5cfc-abbb-724441c4ed58,Sample probe,SP-7,2,340,680,Tailspin Diagnostics,946a3689-2951-50c9-9a65-f982203a11ea
+e2542ab1-2fd1-518a-b97d-80ffcf29c61a,Keypad membrane,KM-4,2,45,90,Tailspin Diagnostics,4d23fd5d-8183-59b4-ac3f-c27c2a259687
+f40b1ed1-7d2c-51df-aa5c-60a37e36dde9,Keypad membrane,KM-4,2,45,90,Tailspin Diagnostics,dbbc47cc-0a15-5fe0-b83d-32225c019dad
+45f0c090-a966-5cc0-9e3a-02c16549355f,Door latch kit,DL-2,2,60,120,Tailspin Diagnostics,db67062a-d0ae-596f-8da8-6a6840f93b0c
+6e6dd913-0924-51ae-a174-1297d718e9fe,Keypad membrane,KM-4,1,45,45,Tailspin Diagnostics,d8b0c746-664d-5007-9606-17eaa63a10fe
+bb5e5ef9-de14-5132-b265-b94baf0a54e3,Air sensor,AS-1,2,120,240,Contoso Medical,de2bbc83-0029-5893-a5ef-43b9803d80ef
+3100112e-037b-547a-b890-6630f572253c,SpO2 sensor cable,SC-11,2,85,170,Contoso Medical,e9df6c65-e99c-5d45-8449-9ebab5ba0551
+9844098d-c1b5-57cb-86a9-199423cfd8f3,Battery pack 14.4V,BP-144,1,310,310,Contoso Medical,56167b3d-bad6-5f14-9523-0eb3dc46e771
+d1f7d2f3-7e31-54f2-8e67-99c85f594bdd,Thermal printer,TP-2,1,210,210,Tailspin Diagnostics,b4777626-7d1e-52cc-a535-285f47e84983
+ddcbe755-8045-53c9-a058-f49cd74eb34c,Heating element,HE-9,1,1650,1650,Tailspin Diagnostics,b4777626-7d1e-52cc-a535-285f47e84983
+b28e5c6a-2a8b-59c4-9ce9-bb50b5060005,SpO2 sensor cable,SC-11,1,85,85,Litware Clinical,f643728f-bc7b-5eeb-8f05-b22279e687e6
+ca0a66e9-0379-5de5-9db7-0772c28455a6,NIBP pump,NP-3,1,190,190,Fabrikam Biomed,441e19a4-3883-5cdf-bc11-3efe8bd6dc3c
+eb4cfd9b-6f3f-5ac9-99f2-27ba694c2d3b,NIBP pump,NP-3,1,190,190,Fabrikam Biomed,b8f4c1b0-b9f9-520a-aaf2-70427035b913
+6c42b5f2-669b-5dc7-801d-6387ae025461,NIBP pump,NP-3,1,190,190,Fabrikam Biomed,d38f0814-c727-568a-b04f-5910f7d86e88
+6ed2e184-6ae5-5b76-ba7c-a9b9c3836435,Flow sensor assembly,FS-220,1,420,420,Litware Clinical,c69374f9-32e7-5804-8881-b7bac67d3c57
+973eb0ab-a4af-5d57-b945-2e6762e86ff9,Keypad membrane,KM-4,1,45,45,Contoso Medical,41d82f10-96df-5c33-a3d4-f39ef290a3a8
+6cdfc468-ff6b-52ad-acee-62c65ec7c051,LCD panel 12in,LCD-12,1,640,640,Fabrikam Biomed,f9389983-87f8-52de-b5b4-e837c61d89e7
+4ecb486d-dadd-55b5-a2f6-712bfca97cbc,SpO2 sensor cable,SC-11,2,85,170,Fabrikam Biomed,f9389983-87f8-52de-b5b4-e837c61d89e7
+9e5c8ccb-ce25-538e-9cc5-515b6825ee73,Sample probe,SP-7,2,340,680,Tailspin Diagnostics,66939d7f-7a7a-5bf8-8d41-a9c43c6544a6
+68ec089c-2b66-5dfe-a00e-9028fe5c9e16,Pressure transducer,PT-90,1,260,260,Adatum Respiratory,4c16456e-2926-5d4b-b47e-ca4f5ec729b5
+7984dc49-997d-5c0a-8de1-2edb3310948e,Battery pack 14.4V,BP-144,1,310,310,Adatum Respiratory,4c16456e-2926-5d4b-b47e-ca4f5ec729b5

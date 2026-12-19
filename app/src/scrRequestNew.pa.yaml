@@ -1,0 +1,241 @@
+Screens:
+  scrRequestNew:
+    Properties:
+      Fill: =gblTheme.Bg
+      OnVisible: |-
+        =UpdateContext({ctxTried: false, ctxErrors: Table({Msg: "", Bad: false}), ctxDup: Blank()})
+    Children:
+      - conRoot_New:
+          Control: GroupContainer@1.3.0
+          Variant: AutoLayout
+          Properties:
+            Width: =Parent.Width
+            Height: =Parent.Height
+            LayoutDirection: =LayoutDirection.Horizontal
+          Children:
+            - conNav_New:
+                Control: GroupContainer@1.3.0
+                Variant: AutoLayout
+                Properties:
+                  Fill: =gblTheme.Navy
+                  Width: =If(App.Width < 900, 64, 220)
+                  FillPortions: =0
+                  LayoutDirection: =LayoutDirection.Vertical
+                  AlignInContainer: =AlignInContainer.Stretch
+                Children:
+                  - lblBrand_New:
+                      Control: Label@2.5.1
+                      Properties:
+                        Text: =If(App.Width < 900, "SME", "Smart Medical Equipment")
+                        Color: =Color.White
+                        FontWeight: =FontWeight.Semibold
+                        Size: =13
+                        Height: =64
+                        PaddingLeft: =16
+                  - galNav_New:
+                      Control: Gallery@2.15.0
+                      Variant: BrowseLayout_Vertical_OneTextVariant_ver5.0
+                      Properties:
+                        Items: =Filter(colNav, Show)
+                        FillPortions: =1
+                        TemplateSize: =48
+                        TemplatePadding: =0
+                        ShowScrollbar: =false
+                        TemplateFill: =If(ThisItem.Label = "Maintenance", gblTheme.NavyLight, Color.Transparent)
+                        OnSelect: =Navigate(ThisItem.Screen, ScreenTransition.None)
+                      Children:
+                        - icoNav_New:
+                            Control: Classic/Icon@2.5.0
+                            Properties:
+                              Icon: =ThisItem.Icon
+                              Color: =Color.White
+                              X: =20
+                              Y: =14
+                              Width: =20
+                              Height: =20
+                              OnSelect: =Select(Parent)
+                        - lblNav_New:
+                            Control: Label@2.5.1
+                            Properties:
+                              Text: =ThisItem.Label
+                              Visible: =App.Width >= 900
+                              Color: =Color.White
+                              X: =52
+                              Width: =Parent.TemplateWidth - 60
+                              Height: =Parent.TemplateHeight
+                              OnSelect: =Select(Parent)
+                  - lblUser_New:
+                      Control: Label@2.5.1
+                      Properties:
+                        Text: =User().FullName & Char(10) & gblRoleLabel
+                        Visible: =App.Width >= 900
+                        Color: =ColorValue("#B8C7DA")
+                        Size: =10
+                        Height: =60
+                        PaddingLeft: =16
+            - conMain_New:
+                Control: GroupContainer@1.3.0
+                Variant: AutoLayout
+                Properties:
+                  FillPortions: =1
+                  LayoutDirection: =LayoutDirection.Vertical
+                  PaddingTop: =20
+                  PaddingLeft: =24
+                  PaddingRight: =24
+                  PaddingBottom: =20
+                  LayoutGap: =12
+                  LayoutOverflowY: =LayoutOverflow.Scroll
+                Children:
+                  - lblTitle_New:
+                      Control: Label@2.5.1
+                      Properties:
+                        Text: =If(ctxPresetType = 'Request Type'.Breakdown, "Report a breakdown", "New maintenance work order")
+                        Size: =20
+                        FontWeight: =FontWeight.Semibold
+                        Color: =gblTheme.Text
+                        Height: =40
+                  - lblHelp_New:
+                      Control: Label@2.5.1
+                      Properties:
+                        Text: ="A technician is assigned automatically by skill and workload as soon as you submit. Do not enter any patient information."
+                        Color: =gblTheme.Muted
+                        AutoHeight: =true
+                  - lblErrors_New:
+                      Control: Label@2.5.1
+                      Properties:
+                        Text: |-
+                          ="Please fix: " & Concat(Filter(ctxErrors, Bad), Msg, "  ·  ")
+                        Visible: =ctxTried && CountRows(Filter(ctxErrors, Bad)) > 0
+                        Color: =gblTheme.Bad
+                        Fill: =ColorValue("#FDECEA")
+                        PaddingLeft: =12
+                        AutoHeight: =true
+                  # Duplicate warning with a link to the request that is already open.
+                  - conDup_New:
+                      Control: GroupContainer@1.3.0
+                      Variant: AutoLayout
+                      Properties:
+                        Visible: =!IsBlank(ctxDup)
+                        Fill: =ColorValue("#FFF4E5")
+                        LayoutDirection: =LayoutDirection.Horizontal
+                        LayoutAlignItems: =LayoutAlignItems.Center
+                        PaddingLeft: =12
+                        Height: =48
+                      Children:
+                        - lblDup_New:
+                            Control: Label@2.5.1
+                            Properties:
+                              Text: |-
+                                ="An open " & Lower(ctxDup.'Request Type') & " request already exists for this equipment: " & ctxDup.'Request Number' & " (" & ctxDup.Status & "). Add your details there instead of opening a second one."
+                              Color: =gblTheme.Warn
+                              FillPortions: =1
+                        - btnOpenDup_New:
+                            Control: Classic/Button@2.2.0
+                            Properties:
+                              Text: ="Open " & ctxDup.'Request Number'
+                              Width: =190
+                              OnSelect: |-
+                                =Navigate(scrRequestDetail, ScreenTransition.None, {ctxRequest: ctxDup})
+                  - conForm_New:
+                      Control: GroupContainer@1.3.0
+                      Variant: AutoLayout
+                      Properties:
+                        Fill: =gblTheme.Card
+                        BorderColor: =gblTheme.Border
+                        BorderThickness: =1
+                        LayoutDirection: =LayoutDirection.Horizontal
+                        LayoutWrap: =true
+                        LayoutGap: =16
+                        PaddingTop: =16
+                        PaddingLeft: =16
+                        PaddingRight: =16
+                        PaddingBottom: =16
+                        AutoHeight: =true
+                      Children:
+                        - cmbEquip_New:
+                            Control: Classic/ComboBox@2.4.0
+                            Properties:
+                              # Department managers only see their department's equipment (security role, BusinessUnit depth).
+                              Items: =Filter(Equipment, 'Service Status' <> 'Service Status'.Retired)
+                              DefaultSelectedItems: =If(IsBlank(ctxPreset), Blank(), [ctxPreset])
+                              DisplayFields: =["sme_name", "sme_assettag"]
+                              SearchFields: =["sme_name", "sme_assettag", "sme_serialnumber"]
+                              SelectMultiple: =false
+                              InputTextPlaceholder: ="Equipment (search name, ID or serial) *"
+                              Width: =420
+                              OnChange: |-
+                                =UpdateContext({ctxDup: LookUp('Maintenance Requests',
+                                    Equipment.Equipment = cmbEquip_New.Selected.Equipment && 'Request Type' = ddType_New.Selected.Value && Status in colOpenStatus)})
+                        - ddType_New:
+                            Control: Classic/DropDown@2.3.1
+                            Properties:
+                              Items: =Choices('Request Type')
+                              Default: =ctxPresetType
+                              DisplayMode: =If(gblIsAdmin || gblIsEngineer, DisplayMode.Edit, DisplayMode.Disabled)
+                              Width: =200
+                              OnChange: =Select(cmbEquip_New)
+                        - ddPriority_New:
+                            Control: Classic/DropDown@2.3.1
+                            Properties:
+                              Items: =Choices(Priority)
+                              # Breakdowns default to the equipment's criticality; work orders to Medium.
+                              Default: =If(ddType_New.Selected.Value = 'Request Type'.Breakdown && !IsBlank(cmbEquip_New.Selected), Text(cmbEquip_New.Selected.Criticality), "Medium")
+                              Width: =200
+                        - txtTitle_New:
+                            Control: Classic/TextInput@2.3.2
+                            Properties:
+                              HintText: ="Short title, e.g. No pressure reading at start-up *"
+                              MaxLength: =150
+                              Width: =836
+                        - txtDesc_New:
+                            Control: Classic/TextInput@2.3.2
+                            Properties:
+                              HintText: ="What happened, when, error codes shown, and what was tried (at least 15 characters) *"
+                              Mode: =TextMode.MultiLine
+                              MaxLength: =4000
+                              Width: =836
+                              Height: =120
+                        - lblEquipInfo_New:
+                            Control: Label@2.5.1
+                            Properties:
+                              Text: =If(IsBlank(cmbEquip_New.Selected), "", cmbEquip_New.Selected.Department.Name & " · " & cmbEquip_New.Selected.Location.Name & " · " & cmbEquip_New.Selected.Category.Name & " · currently " & cmbEquip_New.Selected.'Service Status' & If(cmbEquip_New.Selected.'Under Warranty', " · under warranty until " & Text(cmbEquip_New.Selected.'Warranty Expiry', "dd mmm yyyy"), ""))
+                              Color: =gblTheme.Muted
+                              Size: =10
+                              Width: =836
+                  - btnSubmit_New:
+                      Control: Classic/Button@2.2.0
+                      Properties:
+                        Text: ="Submit"
+                        Fill: =gblTheme.Teal
+                        Color: =Color.White
+                        Width: =160
+                        DisplayMode: =If(locSubmitting, DisplayMode.Disabled, DisplayMode.Edit)
+                        OnSelect: |-
+                          =// Re-check for a duplicate at submit time, not only when the equipment was picked.
+                          UpdateContext({ctxDup: If(IsBlank(cmbEquip_New.Selected), Blank(), LookUp('Maintenance Requests',
+                              Equipment.Equipment = cmbEquip_New.Selected.Equipment && 'Request Type' = ddType_New.Selected.Value && Status in colOpenStatus))});
+                          UpdateContext({ctxTried: true, ctxErrors: Table(
+                              {Msg: "Choose the equipment", Bad: IsBlank(cmbEquip_New.Selected)},
+                              {Msg: "Enter a title", Bad: Len(Trim(txtTitle_New.Text)) < 5},
+                              {Msg: "Describe the fault in at least 15 characters", Bad: Len(Trim(txtDesc_New.Text)) < 15},
+                              {Msg: "An open request of this type already exists", Bad: !IsBlank(ctxDup)}
+                          )});
+                          If(CountRows(Filter(ctxErrors, Bad)) = 0,
+                              // locSubmitting blocks a double tap from creating two rows.
+                              Set(locSubmitting, true);
+                              Set(gblNewReq, IfError(
+                                  Patch('Maintenance Requests', Defaults('Maintenance Requests'), {
+                                      Title: Trim(txtTitle_New.Text), 'Fault Description': Trim(txtDesc_New.Text),
+                                      Equipment: cmbEquip_New.Selected, 'Request Type': ddType_New.Selected.Value,
+                                      Priority: ddPriority_New.Selected.Value, Status: 'Request Status'.New,
+                                      'Reported On': Now(), 'Reported By': gblMe, 'Escalation Level': 0,
+                                      'Due Date': DateAdd(Now(), Switch(ddPriority_New.Selected.Value, Priority.Critical, 8, Priority.High, 24, Priority.Medium, 72, 168), TimeUnit.Hours)
+                                  }),
+                                  Notify("The request was not saved: " & FirstError.Message, NotificationType.Error); Blank()
+                              ));
+                              Set(locSubmitting, false);
+                              If(!IsBlank(gblNewReq),
+                                  Notify(gblNewReq.'Request Number' & " submitted. A technician is being assigned.", NotificationType.Success);
+                                  Navigate(scrRequestDetail, ScreenTransition.None, {ctxRequest: gblNewReq})
+                              )
+                          )

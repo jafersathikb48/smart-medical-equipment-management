@@ -1,0 +1,540 @@
+{
+  "name": "SME-EscalateCriticalBreakdowns",
+  "description": "Every 30 minutes: escalates critical and high breakdowns that are not started or not resolved in time (levels 1-3).",
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "sme_DataverseConnection"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      },
+      "shared_teams": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "sme_TeamsConnection"
+        },
+        "api": {
+          "name": "shared_teams"
+        }
+      },
+      "shared_office365": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "sme_OutlookConnection"
+        },
+        "api": {
+          "name": "shared_office365"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        },
+        "sme_CriticalResponseHours (sme_CriticalResponseHours)": {
+          "defaultValue": 2,
+          "type": "Float",
+          "metadata": {
+            "schemaName": "sme_CriticalResponseHours",
+            "description": "Hours a critical breakdown may stay unassigned or unstarted before escalation"
+          }
+        },
+        "sme_CriticalResolveHours (sme_CriticalResolveHours)": {
+          "defaultValue": 8,
+          "type": "Float",
+          "metadata": {
+            "schemaName": "sme_CriticalResolveHours",
+            "description": "Hours a critical breakdown may stay unresolved before escalation"
+          }
+        },
+        "sme_BiomedLeadEmail (sme_BiomedLeadEmail)": {
+          "defaultValue": "biomed.lead@contosohospital.example",
+          "type": "String",
+          "metadata": {
+            "schemaName": "sme_BiomedLeadEmail",
+            "description": "Biomedical engineering lead mailbox"
+          }
+        },
+        "sme_AdminEmail (sme_AdminEmail)": {
+          "defaultValue": "hospital.admin@contosohospital.example",
+          "type": "String",
+          "metadata": {
+            "schemaName": "sme_AdminEmail",
+            "description": "Hospital administrator mailbox"
+          }
+        },
+        "sme_TeamsGroupId (sme_TeamsGroupId)": {
+          "defaultValue": "",
+          "type": "String",
+          "metadata": {
+            "schemaName": "sme_TeamsGroupId",
+            "description": "Microsoft 365 group ID of the Biomedical Engineering team"
+          }
+        },
+        "sme_TeamsChannelId (sme_TeamsChannelId)": {
+          "defaultValue": "",
+          "type": "String",
+          "metadata": {
+            "schemaName": "sme_TeamsChannelId",
+            "description": "Channel ID for alerts"
+          }
+        }
+      },
+      "triggers": {
+        "Recurrence": {
+          "type": "Recurrence",
+          "recurrence": {
+            "frequency": "Minute",
+            "interval": 30,
+            "timeZone": "India Standard Time"
+          }
+        }
+      },
+      "actions": {
+        "Try": {
+          "type": "Scope",
+          "actions": {
+            "List_open_urgent_breakdowns": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "sme_maintenancerequests",
+                  "$filter": "sme_requesttype eq 100000000 and Microsoft.Dynamics.CRM.In(PropertyName='sme_status',PropertyValues=['100000000','100000001','100000002','100000003','100000004']) and (sme_priority eq 100000000 or sme_priority eq 100000001) and sme_escalationlevel lt 3 and sme_reportedon le @{addHours(utcNow(), mul(-1, int(parameters('sme_CriticalResponseHours (sme_CriticalResponseHours)'))))}",
+                  "$select": "sme_requestnumber,sme_title,sme_priority,sme_status,sme_reportedon,sme_escalationlevel,_sme_equipment_value"
+                },
+                "authentication": "@parameters('$authentication')",
+                "retryPolicy": {
+                  "type": "exponential",
+                  "count": 4,
+                  "interval": "PT10S",
+                  "minimumInterval": "PT5S",
+                  "maximumInterval": "PT1H"
+                }
+              },
+              "runAfter": {}
+            },
+            "For_each_breakdown": {
+              "type": "Foreach",
+              "foreach": "@outputs('List_open_urgent_breakdowns')?['body/value']",
+              "actions": {
+                "Escalation_level": {
+                  "type": "Compose",
+                  "inputs": "@if(greaterOrEquals(div(sub(ticks(utcNow()), ticks(items('For_each_breakdown')?['sme_reportedon'])), 36000000000.0), mul(2, mul(float(parameters('sme_CriticalResolveHours (sme_CriticalResolveHours)')), if(equals(items('For_each_breakdown')?['sme_priority'], 100000000), 1, 2)))), 3, if(greaterOrEquals(div(sub(ticks(utcNow()), ticks(items('For_each_breakdown')?['sme_reportedon'])), 36000000000.0), mul(float(parameters('sme_CriticalResolveHours (sme_CriticalResolveHours)')), if(equals(items('For_each_breakdown')?['sme_priority'], 100000000), 1, 2))), 2, if(and(greaterOrEquals(div(sub(ticks(utcNow()), ticks(items('For_each_breakdown')?['sme_reportedon'])), 36000000000.0), mul(float(parameters('sme_CriticalResponseHours (sme_CriticalResponseHours)')), if(equals(items('For_each_breakdown')?['sme_priority'], 100000000), 1, 2))), or(equals(items('For_each_breakdown')?['sme_status'], 100000000), equals(items('For_each_breakdown')?['sme_status'], 100000001))), 1, 0)))",
+                  "runAfter": {}
+                },
+                "Escalate_if_higher": {
+                  "type": "If",
+                  "expression": {
+                    "greater": [
+                      "@outputs('Escalation_level')",
+                      "@items('For_each_breakdown')?['sme_escalationlevel']"
+                    ]
+                  },
+                  "actions": {
+                    "Get_equipment": {
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "host": {
+                          "connectionName": "shared_commondataserviceforapps",
+                          "operationId": "GetItem",
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                        },
+                        "parameters": {
+                          "entityName": "sme_equipments",
+                          "recordId": "@items('For_each_breakdown')?['_sme_equipment_value']",
+                          "$expand": "sme_department($select=sme_name,sme_manageremail),sme_location($select=sme_name)"
+                        },
+                        "authentication": "@parameters('$authentication')",
+                        "retryPolicy": {
+                          "type": "exponential",
+                          "count": 4,
+                          "interval": "PT10S",
+                          "minimumInterval": "PT5S",
+                          "maximumInterval": "PT1H"
+                        }
+                      },
+                      "runAfter": {}
+                    },
+                    "Find_sent": {
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "host": {
+                          "connectionName": "shared_commondataserviceforapps",
+                          "operationId": "ListRecords",
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                        },
+                        "parameters": {
+                          "entityName": "sme_notifications",
+                          "$filter": "sme_dedupekey eq 'ESC@{outputs('Escalation_level')}|@{items('For_each_breakdown')?['sme_maintenancerequestid']}|level'",
+                          "$select": "sme_notificationid",
+                          "$top": 1
+                        },
+                        "authentication": "@parameters('$authentication')",
+                        "retryPolicy": {
+                          "type": "exponential",
+                          "count": 4,
+                          "interval": "PT10S",
+                          "minimumInterval": "PT5S",
+                          "maximumInterval": "PT1H"
+                        }
+                      },
+                      "runAfter": {
+                        "Get_equipment": [
+                          "Succeeded"
+                        ]
+                      }
+                    },
+                    "If_not_sent_yet": {
+                      "type": "If",
+                      "expression": {
+                        "equals": [
+                          "@length(outputs('Find_sent')?['body/value'])",
+                          0
+                        ]
+                      },
+                      "actions": {
+                        "Claim_notification": {
+                          "type": "OpenApiConnection",
+                          "inputs": {
+                            "host": {
+                              "connectionName": "shared_commondataserviceforapps",
+                              "operationId": "CreateRecord",
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                            },
+                            "parameters": {
+                              "entityName": "sme_notifications",
+                              "item/sme_name": "Escalation level @{outputs('Escalation_level')}: @{items('For_each_breakdown')?['sme_requestnumber']}",
+                              "item/sme_dedupekey": "ESC@{outputs('Escalation_level')}|@{items('For_each_breakdown')?['sme_maintenancerequestid']}|level",
+                              "item/sme_type": 100000002,
+                              "item/sme_channel": 100000001,
+                              "item/sme_status": 100000000,
+                              "item/sme_recipient": "@{parameters('sme_BiomedLeadEmail (sme_BiomedLeadEmail)')}@{if(greaterOrEquals(outputs('Escalation_level'), 2), concat(';', outputs('Get_equipment')?['body/sme_department']?['sme_manageremail']), '')}@{if(equals(outputs('Escalation_level'), 3), concat(';', parameters('sme_AdminEmail (sme_AdminEmail)')), '')}",
+                              "item/sme_relatedrequest@odata.bind": "/sme_maintenancerequests(@{items('For_each_breakdown')?['sme_maintenancerequestid']})",
+                              "item/sme_relatedequipment@odata.bind": "/sme_equipments(@{items('For_each_breakdown')?['_sme_equipment_value']})"
+                            },
+                            "authentication": "@parameters('$authentication')",
+                            "retryPolicy": {
+                              "type": "none"
+                            }
+                          },
+                          "runAfter": {}
+                        },
+                        "Raise_level": {
+                          "type": "OpenApiConnection",
+                          "inputs": {
+                            "host": {
+                              "connectionName": "shared_commondataserviceforapps",
+                              "operationId": "UpdateRecord",
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                            },
+                            "parameters": {
+                              "entityName": "sme_maintenancerequests",
+                              "recordId": "@items('For_each_breakdown')?['sme_maintenancerequestid']",
+                              "item/sme_escalationlevel": "@outputs('Escalation_level')",
+                              "item/sme_lastescalatedon": "@{utcNow()}"
+                            },
+                            "authentication": "@parameters('$authentication')",
+                            "retryPolicy": {
+                              "type": "exponential",
+                              "count": 4,
+                              "interval": "PT10S",
+                              "minimumInterval": "PT5S",
+                              "maximumInterval": "PT1H"
+                            }
+                          },
+                          "runAfter": {
+                            "Claim_notification": [
+                              "Succeeded"
+                            ]
+                          }
+                        },
+                        "Alert_channel": {
+                          "type": "OpenApiConnection",
+                          "inputs": {
+                            "host": {
+                              "connectionName": "shared_teams",
+                              "operationId": "PostMessageToConversation",
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_teams"
+                            },
+                            "parameters": {
+                              "poster": "Flow bot",
+                              "location": "Channel",
+                              "body/recipient/groupId": "@parameters('sme_TeamsGroupId (sme_TeamsGroupId)')",
+                              "body/recipient/channelId": "@parameters('sme_TeamsChannelId (sme_TeamsChannelId)')",
+                              "body/messageBody": "<b>Escalation level @{outputs('Escalation_level')}</b>: @{items('For_each_breakdown')?['sme_requestnumber']} @{items('For_each_breakdown')?['sme_title']} at @{outputs('Get_equipment')?['body/sme_location']?['sme_name']} is still @{items('For_each_breakdown')?['sme_status@OData.Community.Display.V1.FormattedValue']} after @{formatNumber(div(sub(ticks(utcNow()), ticks(items('For_each_breakdown')?['sme_reportedon'])), 36000000000.0), '0.0')} h."
+                            },
+                            "authentication": "@parameters('$authentication')",
+                            "retryPolicy": {
+                              "type": "exponential",
+                              "count": 4,
+                              "interval": "PT10S",
+                              "minimumInterval": "PT5S",
+                              "maximumInterval": "PT1H"
+                            }
+                          },
+                          "runAfter": {
+                            "Raise_level": [
+                              "Succeeded"
+                            ]
+                          }
+                        },
+                        "Email_escalation": {
+                          "type": "OpenApiConnection",
+                          "inputs": {
+                            "host": {
+                              "connectionName": "shared_office365",
+                              "operationId": "SendEmailV2",
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365"
+                            },
+                            "parameters": {
+                              "emailMessage/To": "@{parameters('sme_BiomedLeadEmail (sme_BiomedLeadEmail)')}@{if(greaterOrEquals(outputs('Escalation_level'), 2), concat(';', outputs('Get_equipment')?['body/sme_department']?['sme_manageremail']), '')}@{if(equals(outputs('Escalation_level'), 3), concat(';', parameters('sme_AdminEmail (sme_AdminEmail)')), '')}",
+                              "emailMessage/Subject": "Escalation L@{outputs('Escalation_level')}: @{items('For_each_breakdown')?['sme_requestnumber']} @{outputs('Get_equipment')?['body/sme_name']}",
+                              "emailMessage/Body": "<p>A @{items('For_each_breakdown')?['sme_priority@OData.Community.Display.V1.FormattedValue']} breakdown has not been resolved in time.</p><p>@{items('For_each_breakdown')?['sme_title']}<br>Department: @{outputs('Get_equipment')?['body/sme_department']?['sme_name']}<br>Reported: @{items('For_each_breakdown')?['sme_reportedon']} UTC</p>",
+                              "emailMessage/Importance": "High"
+                            },
+                            "authentication": "@parameters('$authentication')",
+                            "retryPolicy": {
+                              "type": "exponential",
+                              "count": 4,
+                              "interval": "PT10S",
+                              "minimumInterval": "PT5S",
+                              "maximumInterval": "PT1H"
+                            }
+                          },
+                          "runAfter": {
+                            "Raise_level": [
+                              "Succeeded"
+                            ]
+                          }
+                        },
+                        "Mark_sent": {
+                          "type": "OpenApiConnection",
+                          "inputs": {
+                            "host": {
+                              "connectionName": "shared_commondataserviceforapps",
+                              "operationId": "UpdateRecord",
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                            },
+                            "parameters": {
+                              "entityName": "sme_notifications",
+                              "recordId": "@outputs('Claim_notification')?['body/sme_notificationid']",
+                              "item/sme_status": 100000001,
+                              "item/sme_senton": "@{utcNow()}"
+                            },
+                            "authentication": "@parameters('$authentication')",
+                            "retryPolicy": {
+                              "type": "exponential",
+                              "count": 4,
+                              "interval": "PT10S",
+                              "minimumInterval": "PT5S",
+                              "maximumInterval": "PT1H"
+                            }
+                          },
+                          "runAfter": {
+                            "Alert_channel": [
+                              "Succeeded",
+                              "Failed"
+                            ],
+                            "Email_escalation": [
+                              "Succeeded"
+                            ]
+                          }
+                        },
+                        "Log_escalation": {
+                          "type": "OpenApiConnection",
+                          "inputs": {
+                            "host": {
+                              "connectionName": "shared_commondataserviceforapps",
+                              "operationId": "CreateRecord",
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                            },
+                            "parameters": {
+                              "entityName": "sme_auditlogs",
+                              "item/sme_name": "Escalated @{items('For_each_breakdown')?['sme_requestnumber']} to level @{outputs('Escalation_level')}",
+                              "item/sme_eventtype": 100000002,
+                              "item/sme_severity": 100000001,
+                              "item/sme_tablename": "sme_maintenancerequest",
+                              "item/sme_recordid": "@{items('For_each_breakdown')?['sme_maintenancerequestid']}",
+                              "item/sme_actor": "@{workflow()?['tags']?['flowDisplayName']}",
+                              "item/sme_details": "",
+                              "item/sme_flowname": "@{workflow()?['tags']?['flowDisplayName']}",
+                              "item/sme_flowrunid": "@{workflow()?['run']?['name']}",
+                              "item/sme_occurredon": "@{utcNow()}"
+                            },
+                            "authentication": "@parameters('$authentication')",
+                            "retryPolicy": {
+                              "type": "exponential",
+                              "count": 4,
+                              "interval": "PT10S",
+                              "minimumInterval": "PT5S",
+                              "maximumInterval": "PT1H"
+                            }
+                          },
+                          "runAfter": {
+                            "Raise_level": [
+                              "Succeeded"
+                            ]
+                          }
+                        }
+                      },
+                      "else": {
+                        "actions": {}
+                      },
+                      "runAfter": {
+                        "Find_sent": [
+                          "Succeeded"
+                        ]
+                      }
+                    }
+                  },
+                  "else": {
+                    "actions": {}
+                  },
+                  "runAfter": {
+                    "Escalation_level": [
+                      "Succeeded"
+                    ]
+                  }
+                }
+              },
+              "runAfter": {
+                "List_open_urgent_breakdowns": [
+                  "Succeeded"
+                ]
+              },
+              "runtimeConfiguration": {
+                "concurrency": {
+                  "repetitions": 1
+                }
+              }
+            }
+          },
+          "runAfter": {}
+        },
+        "Catch": {
+          "type": "Scope",
+          "actions": {
+            "Failed_actions": {
+              "type": "Query",
+              "inputs": {
+                "from": "@result('Try')",
+                "where": "@equals(item()?['status'], 'Failed')"
+              },
+              "runAfter": {}
+            },
+            "Log_error": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "CreateRecord",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "sme_auditlogs",
+                  "item/sme_name": "SME-EscalateCriticalBreakdowns: run failed",
+                  "item/sme_eventtype": 100000004,
+                  "item/sme_severity": 100000002,
+                  "item/sme_tablename": "",
+                  "item/sme_recordid": "",
+                  "item/sme_actor": "@{workflow()?['tags']?['flowDisplayName']}",
+                  "item/sme_details": "@{string(body('Failed_actions'))}",
+                  "item/sme_flowname": "@{workflow()?['tags']?['flowDisplayName']}",
+                  "item/sme_flowrunid": "@{workflow()?['run']?['name']}",
+                  "item/sme_occurredon": "@{utcNow()}"
+                },
+                "authentication": "@parameters('$authentication')",
+                "retryPolicy": {
+                  "type": "exponential",
+                  "count": 4,
+                  "interval": "PT10S",
+                  "minimumInterval": "PT5S",
+                  "maximumInterval": "PT1H"
+                }
+              },
+              "runAfter": {
+                "Failed_actions": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Alert_team": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_teams",
+                  "operationId": "PostMessageToConversation",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_teams"
+                },
+                "parameters": {
+                  "poster": "Flow bot",
+                  "location": "Channel",
+                  "body/recipient/groupId": "@parameters('sme_TeamsGroupId (sme_TeamsGroupId)')",
+                  "body/recipient/channelId": "@parameters('sme_TeamsChannelId (sme_TeamsChannelId)')",
+                  "body/messageBody": "<b>SME-EscalateCriticalBreakdowns</b> failed. Run @{workflow()?['run']?['name']}. Details are in Audit Logs."
+                },
+                "authentication": "@parameters('$authentication')",
+                "retryPolicy": {
+                  "type": "exponential",
+                  "count": 4,
+                  "interval": "PT10S",
+                  "minimumInterval": "PT5S",
+                  "maximumInterval": "PT1H"
+                }
+              },
+              "runAfter": {
+                "Log_error": [
+                  "Succeeded",
+                  "Failed"
+                ]
+              }
+            },
+            "End_as_failed": {
+              "type": "Terminate",
+              "inputs": {
+                "runStatus": "Failed",
+                "runError": {
+                  "code": "SMEFlowError",
+                  "message": "SME-EscalateCriticalBreakdowns failed; see Audit Logs"
+                }
+              },
+              "runAfter": {
+                "Alert_team": [
+                  "Succeeded",
+                  "Failed",
+                  "Skipped"
+                ]
+              }
+            }
+          },
+          "runAfter": {
+            "Try": [
+              "Failed",
+              "TimedOut"
+            ]
+          }
+        }
+      },
+      "outputs": {}
+    },
+    "templateName": ""
+  },
+  "schemaVersion": "1.0.0.0"
+}

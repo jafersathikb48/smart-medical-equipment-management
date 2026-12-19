@@ -1,0 +1,15 @@
+id,sme_name,sme_employeeid,sme_email,sme_phone,sme_primaryskill,sme_secondaryskills,sme_certificationlevel,sme_isactive,sme_onshift,sme_maxopenassignments,sme_openassignments
+d2836c38-ac3f-5982-b891-a416857070a8,Arjun Raghavan,TECH-1001,arjun.raghavan@contosohospital.example,+91 80 4000 2101,Life Support,Patient Monitoring,Level III,true,true,6,3
+70879ec8-6164-5165-867b-9619ed708274,Meera Iyer,TECH-1002,meera.iyer@contosohospital.example,+91 80 4000 2102,Imaging,General Biomedical,Level III,true,true,5,1
+fd165160-75b7-5ef4-85d7-a5e2642ba06f,Daniel Okafor,TECH-1003,daniel.okafor@contosohospital.example,+91 80 4000 2103,Patient Monitoring,Infusion,Level II,true,true,7,4
+86106bb5-83e2-556f-915b-fd7c2057db7c,Kavya Nair,TECH-1004,kavya.nair@contosohospital.example,+91 80 4000 2104,Infusion,Patient Monitoring,Level II,true,true,7,3
+8deec984-e2a0-553d-a924-4dd9672a34cc,Rahul Menon,TECH-1005,rahul.menon@contosohospital.example,+91 80 4000 2105,Surgical,Sterilisation,Level II,true,false,6,0
+cfc00a77-9f3d-5fc8-a08c-5c9bf164eb43,Sofia Alvarez,TECH-1006,sofia.alvarez@contosohospital.example,+91 80 4000 2106,Laboratory,General Biomedical,Level II,true,true,6,0
+a998edce-3900-5bb0-90e2-6e6c390b50f3,Vikram Shetty,TECH-1007,vikram.shetty@contosohospital.example,+91 80 4000 2107,Imaging,Surgical,Level II,true,false,5,1
+8ab3f6c1-4475-5ccf-a52f-7b19495d0f97,Ananya Krishnan,TECH-1008,ananya.krishnan@contosohospital.example,+91 80 4000 2108,Life Support,Infusion,Level II,true,true,6,2
+0b79a741-9514-5cc4-b782-aa03c1f1da86,Thomas Mathew,TECH-1009,thomas.mathew@contosohospital.example,+91 80 4000 2109,Sterilisation,Laboratory,Level I,true,true,6,0
+34c64454-085a-57c2-b864-af1f40fcb830,Priya Subramaniam,TECH-1010,priya.subramaniam@contosohospital.example,+91 80 4000 2110,Patient Monitoring,Life Support,Level I,true,false,6,3
+96908432-e808-52b7-8577-60de08ec2fd0,Hassan Qureshi,TECH-1011,hassan.qureshi@contosohospital.example,+91 80 4000 2111,General Biomedical,Infusion;Patient Monitoring,Level I,true,true,8,0
+64daf51c-1609-5f98-9205-9b353cef0f33,Lakshmi Pillai,TECH-1012,lakshmi.pillai@contosohospital.example,+91 80 4000 2112,Surgical,Life Support,Level III,true,false,5,1
+25caec6c-0f29-5e2a-b876-570aad1d6673,Marcus Chen,TECH-1013,marcus.chen@contosohospital.example,+91 80 4000 2113,Life Support,Surgical,Level I,true,false,6,0
+243076f0-c148-5fdd-ba11-c342e75e6068,Fatima Sheikh,TECH-1014,fatima.sheikh@contosohospital.example,+91 80 4000 2114,Infusion,General Biomedical,Level I,true,true,7,3

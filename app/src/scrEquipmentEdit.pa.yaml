@@ -1,0 +1,358 @@
+Screens:
+  scrEquipmentEdit:
+    Properties:
+      Fill: =gblTheme.Bg
+      OnVisible: |-
+        =UpdateContext({ctxErrors: Table({Msg: "", Bad: false}), ctxTried: false,
+            ctxCanEdit: gblIsAdmin || gblIsEngineer})
+    Children:
+      - conRoot_EqE:
+          Control: GroupContainer@1.3.0
+          Variant: AutoLayout
+          Properties:
+            Width: =Parent.Width
+            Height: =Parent.Height
+            LayoutDirection: =LayoutDirection.Horizontal
+          Children:
+            - conNav_EqE:
+                Control: GroupContainer@1.3.0
+                Variant: AutoLayout
+                Properties:
+                  Fill: =gblTheme.Navy
+                  Width: =If(App.Width < 900, 64, 220)
+                  FillPortions: =0
+                  LayoutDirection: =LayoutDirection.Vertical
+                  AlignInContainer: =AlignInContainer.Stretch
+                Children:
+                  - lblBrand_EqE:
+                      Control: Label@2.5.1
+                      Properties:
+                        Text: =If(App.Width < 900, "SME", "Smart Medical Equipment")
+                        Color: =Color.White
+                        FontWeight: =FontWeight.Semibold
+                        Size: =13
+                        Height: =64
+                        PaddingLeft: =16
+                  - galNav_EqE:
+                      Control: Gallery@2.15.0
+                      Variant: BrowseLayout_Vertical_OneTextVariant_ver5.0
+                      Properties:
+                        Items: =Filter(colNav, Show)
+                        FillPortions: =1
+                        TemplateSize: =48
+                        TemplatePadding: =0
+                        ShowScrollbar: =false
+                        TemplateFill: =If(ThisItem.Label = "Equipment", gblTheme.NavyLight, Color.Transparent)
+                        OnSelect: =Navigate(ThisItem.Screen, ScreenTransition.None)
+                      Children:
+                        - icoNav_EqE:
+                            Control: Classic/Icon@2.5.0
+                            Properties:
+                              Icon: =ThisItem.Icon
+                              Color: =Color.White
+                              X: =20
+                              Y: =14
+                              Width: =20
+                              Height: =20
+                              OnSelect: =Select(Parent)
+                        - lblNav_EqE:
+                            Control: Label@2.5.1
+                            Properties:
+                              Text: =ThisItem.Label
+                              Visible: =App.Width >= 900
+                              Color: =Color.White
+                              X: =52
+                              Width: =Parent.TemplateWidth - 60
+                              Height: =Parent.TemplateHeight
+                              OnSelect: =Select(Parent)
+                  - lblUser_EqE:
+                      Control: Label@2.5.1
+                      Properties:
+                        Text: =User().FullName & Char(10) & gblRoleLabel
+                        Visible: =App.Width >= 900
+                        Color: =ColorValue("#B8C7DA")
+                        Size: =10
+                        Height: =60
+                        PaddingLeft: =16
+            - conMain_EqE:
+                Control: GroupContainer@1.3.0
+                Variant: AutoLayout
+                Properties:
+                  FillPortions: =1
+                  LayoutDirection: =LayoutDirection.Vertical
+                  PaddingTop: =20
+                  PaddingLeft: =24
+                  PaddingRight: =24
+                  PaddingBottom: =20
+                  LayoutGap: =12
+                  LayoutOverflowY: =LayoutOverflow.Scroll
+                Children:
+                  - conHead_EqE:
+                      Control: GroupContainer@1.3.0
+                      Variant: AutoLayout
+                      Properties:
+                        Height: =44
+                        LayoutDirection: =LayoutDirection.Horizontal
+                        LayoutAlignItems: =LayoutAlignItems.Center
+                        LayoutGap: =10
+                      Children:
+                        - icoBack_EqE:
+                            Control: Classic/Icon@2.5.0
+                            Properties:
+                              Icon: =Icon.ChevronLeft
+                              Color: =gblTheme.Text
+                              Width: =32
+                              Height: =32
+                              OnSelect: =Back()
+                        - lblTitle_EqE:
+                            Control: Label@2.5.1
+                            Properties:
+                              Text: =If(ctxMode = "new", "Register equipment", ctxEquip.'Display Name' & "  ·  " & ctxEquip.'Equipment ID')
+                              Size: =20
+                              FontWeight: =FontWeight.Semibold
+                              Color: =gblTheme.Text
+                              FillPortions: =1
+                        - btnReplace_EqE:
+                            Control: Classic/Button@2.2.0
+                            Properties:
+                              Text: ="Request replacement"
+                              Visible: =ctxMode = "edit" && (gblIsAdmin || gblIsEngineer || gblIsManager) && ctxEquip.'Service Status' <> 'Service Status'.Retired
+                              Fill: =Color.White
+                              Color: =gblTheme.Teal
+                              BorderColor: =gblTheme.Teal
+                              Width: =180
+                              OnSelect: |-
+                                =Navigate(scrApprovals, ScreenTransition.None, {ctxNewReplacement: ctxEquip})
+                        - btnReport_EqE:
+                            Control: Classic/Button@2.2.0
+                            Properties:
+                              Text: ="Report breakdown"
+                              Visible: =ctxMode = "edit"
+                              Fill: =gblTheme.Bad
+                              Color: =Color.White
+                              Width: =170
+                              OnSelect: |-
+                                =Navigate(scrRequestNew, ScreenTransition.None, {ctxPreset: ctxEquip, ctxPresetType: 'Request Type'.Breakdown})
+                  # Validation summary, shown after the first save attempt.
+                  - lblErrors_EqE:
+                      Control: Label@2.5.1
+                      Properties:
+                        Text: |-
+                          ="Please fix: " & Concat(Filter(ctxErrors, Bad), Msg, "  ·  ")
+                        Visible: =ctxTried && CountRows(Filter(ctxErrors, Bad)) > 0
+                        Color: =gblTheme.Bad
+                        Fill: =ColorValue("#FDECEA")
+                        PaddingLeft: =12
+                        AutoHeight: =true
+                  - conForm_EqE:
+                      Control: GroupContainer@1.3.0
+                      Variant: AutoLayout
+                      Properties:
+                        Fill: =gblTheme.Card
+                        BorderColor: =gblTheme.Border
+                        BorderThickness: =1
+                        LayoutDirection: =LayoutDirection.Horizontal
+                        LayoutWrap: =true
+                        LayoutGap: =16
+                        PaddingTop: =16
+                        PaddingLeft: =16
+                        PaddingRight: =16
+                        PaddingBottom: =16
+                        AutoHeight: =true
+                      Children:
+                        - txtName_EqE:
+                            Control: Classic/TextInput@2.3.2
+                            Properties:
+                              Default: =ctxEquip.'Display Name'
+                              HintText: ="Display name, e.g. Ventilator ICU-03 *"
+                              DisplayMode: =If(ctxCanEdit, DisplayMode.Edit, DisplayMode.View)
+                              MaxLength: =150
+                              Width: =320
+                        - txtManu_EqE:
+                            Control: Classic/TextInput@2.3.2
+                            Properties:
+                              Default: =ctxEquip.Manufacturer
+                              HintText: ="Manufacturer *"
+                              DisplayMode: =If(ctxCanEdit, DisplayMode.Edit, DisplayMode.View)
+                              MaxLength: =100
+                              Width: =320
+                        - txtModel_EqE:
+                            Control: Classic/TextInput@2.3.2
+                            Properties:
+                              Default: =ctxEquip.Model
+                              HintText: ="Model *"
+                              DisplayMode: =If(ctxCanEdit, DisplayMode.Edit, DisplayMode.View)
+                              MaxLength: =100
+                              Width: =320
+                        - txtSerial_EqE:
+                            Control: Classic/TextInput@2.3.2
+                            Properties:
+                              Default: =ctxEquip.'Serial Number'
+                              HintText: ="Serial number (A-Z, 0-9, -) *"
+                              DisplayMode: =If(ctxCanEdit, DisplayMode.Edit, DisplayMode.View)
+                              MaxLength: =50
+                              Width: =320
+                        - cmbCat_EqE:
+                            Control: Classic/ComboBox@2.4.0
+                            Properties:
+                              Items: =Sort('Equipment Categories', Name)
+                              DefaultSelectedItems: =If(IsBlank(ctxEquip), Blank(), [ctxEquip.Category])
+                              DisplayFields: =["sme_name"]
+                              SearchFields: =["sme_name"]
+                              SelectMultiple: =false
+                              InputTextPlaceholder: ="Category *"
+                              DisplayMode: =If(ctxCanEdit, DisplayMode.Edit, DisplayMode.View)
+                              Width: =320
+                        - cmbDept_EqE:
+                            Control: Classic/ComboBox@2.4.0
+                            Properties:
+                              Items: =Sort('Hospital Departments', Name)
+                              DefaultSelectedItems: =If(IsBlank(ctxEquip), Blank(), [ctxEquip.Department])
+                              DisplayFields: =["sme_name"]
+                              SearchFields: =["sme_name"]
+                              SelectMultiple: =false
+                              InputTextPlaceholder: ="Department *"
+                              DisplayMode: =If(ctxCanEdit, DisplayMode.Edit, DisplayMode.View)
+                              OnChange: =Reset(cmbLoc_EqE)
+                              Width: =320
+                        - cmbLoc_EqE:
+                            Control: Classic/ComboBox@2.4.0
+                            Properties:
+                              Items: =Filter('Equipment Locations', Department.'Hospital Department' = cmbDept_EqE.Selected.'Hospital Department')
+                              DefaultSelectedItems: =If(IsBlank(ctxEquip), Blank(), [ctxEquip.Location])
+                              DisplayFields: =["sme_name"]
+                              SearchFields: =["sme_name"]
+                              SelectMultiple: =false
+                              InputTextPlaceholder: ="Location (choose department first) *"
+                              DisplayMode: =If(ctxCanEdit && !IsBlank(cmbDept_EqE.Selected), DisplayMode.Edit, DisplayMode.Disabled)
+                              Width: =320
+                        - dpPurchase_EqE:
+                            Control: Classic/DatePicker@2.6.0
+                            Properties:
+                              DefaultDate: =Coalesce(ctxEquip.'Purchase Date', Today())
+                              DisplayMode: =If(ctxCanEdit, DisplayMode.Edit, DisplayMode.View)
+                              Width: =155
+                        - dpWarranty_EqE:
+                            Control: Classic/DatePicker@2.6.0
+                            Properties:
+                              DefaultDate: =Coalesce(ctxEquip.'Warranty Expiry', DateAdd(Today(), 2, TimeUnit.Years))
+                              DisplayMode: =If(ctxCanEdit, DisplayMode.Edit, DisplayMode.View)
+                              Width: =155
+                        - txtCost_EqE:
+                            Control: Classic/TextInput@2.3.2
+                            Properties:
+                              # Column security hides this value from technicians; the box is hidden too.
+                              Visible: =!gblIsTech || gblIsAdmin || gblIsEngineer
+                              Default: =If(IsBlank(ctxEquip.'Purchase Cost'), "", Text(ctxEquip.'Purchase Cost', "0.00"))
+                              HintText: ="Purchase cost"
+                              Format: =TextFormat.Number
+                              DisplayMode: =If(ctxCanEdit, DisplayMode.Edit, DisplayMode.View)
+                              Width: =320
+                        - ddStatus_EqE:
+                            Control: Classic/DropDown@2.3.1
+                            Properties:
+                              Items: =Choices('Service Status')
+                              Default: =Coalesce(ctxEquip.'Service Status', 'Service Status'.Available)
+                              DisplayMode: =If(gblIsAdmin || gblIsEngineer, DisplayMode.Edit, DisplayMode.View)
+                              Width: =320
+                        - txtNotes_EqE:
+                            Control: Classic/TextInput@2.3.2
+                            Properties:
+                              Default: =ctxEquip.Notes
+                              HintText: ="Notes"
+                              Mode: =TextMode.MultiLine
+                              DisplayMode: =If(ctxCanEdit, DisplayMode.Edit, DisplayMode.View)
+                              Width: =656
+                              Height: =70
+                  - btnSave_EqE:
+                      Control: Classic/Button@2.2.0
+                      Properties:
+                        Text: =If(ctxMode = "new", "Register", "Save changes")
+                        Visible: =ctxCanEdit
+                        Fill: =gblTheme.Teal
+                        Color: =Color.White
+                        Width: =180
+                        OnSelect: |-
+                          =// 1. Validate everything first, so the user sees every problem at once.
+                          UpdateContext({ctxTried: true, ctxErrors: Table(
+                              {Msg: "Display name is required", Bad: IsBlank(Trim(txtName_EqE.Text))},
+                              {Msg: "Manufacturer is required", Bad: IsBlank(Trim(txtManu_EqE.Text))},
+                              {Msg: "Model is required", Bad: IsBlank(Trim(txtModel_EqE.Text))},
+                              {Msg: "Serial number must be 5-50 characters of A-Z, 0-9 or -", Bad: !IsMatch(Upper(Trim(txtSerial_EqE.Text)), "^[A-Z0-9-]{5,50}$")},
+                              {Msg: "Choose a category", Bad: IsBlank(cmbCat_EqE.Selected)},
+                              {Msg: "Choose a department", Bad: IsBlank(cmbDept_EqE.Selected)},
+                              {Msg: "Choose a location in that department", Bad: IsBlank(cmbLoc_EqE.Selected)},
+                              {Msg: "Purchase date cannot be in the future", Bad: dpPurchase_EqE.SelectedDate > Today()},
+                              {Msg: "Warranty expiry must be on or after the purchase date", Bad: dpWarranty_EqE.SelectedDate < dpPurchase_EqE.SelectedDate},
+                              {Msg: "Purchase cost must be a number of 0 or more", Bad: !IsBlank(txtCost_EqE.Text) && (IsError(Value(txtCost_EqE.Text)) || Value(txtCost_EqE.Text) < 0)},
+                              // Same rule as alternate key sme_ak_equipment_serial; the key still rejects a race.
+                              {Msg: "This manufacturer and serial number are already registered", Bad:
+                                  !IsBlank(LookUp(Equipment, Manufacturer = Trim(txtManu_EqE.Text) && 'Serial Number' = Upper(Trim(txtSerial_EqE.Text)) &&
+                                      (IsBlank(ctxEquip) || Equipment <> ctxEquip.Equipment)))}
+                          )});
+                          // 2. Save, then write history.
+                          If(CountRows(Filter(ctxErrors, Bad)) = 0,
+                              Set(gblSaved, IfError(
+                                  Patch(Equipment, If(ctxMode = "new", Defaults(Equipment), ctxEquip), {
+                                      'Display Name': Trim(txtName_EqE.Text), Manufacturer: Trim(txtManu_EqE.Text), Model: Trim(txtModel_EqE.Text),
+                                      'Serial Number': Upper(Trim(txtSerial_EqE.Text)), Category: cmbCat_EqE.Selected, Department: cmbDept_EqE.Selected,
+                                      Location: cmbLoc_EqE.Selected, 'Purchase Date': dpPurchase_EqE.SelectedDate, 'Warranty Expiry': dpWarranty_EqE.SelectedDate,
+                                      'Purchase Cost': If(IsBlank(txtCost_EqE.Text), Blank(), Value(txtCost_EqE.Text)),
+                                      'Service Status': ddStatus_EqE.Selected.Value, Notes: txtNotes_EqE.Text,
+                                      Criticality: If(ctxMode = "new", cmbCat_EqE.Selected.'Default Criticality', ctxEquip.Criticality)
+                                  }),
+                                  Notify(If("duplicate" in Lower(FirstError.Message), "This manufacturer and serial number are already registered.",
+                                      "Could not save the equipment: " & FirstError.Message), NotificationType.Error); Blank()
+                              ));
+                              If(!IsBlank(gblSaved),
+                                  If(ctxMode = "new" || ddStatus_EqE.Selected.Value <> ctxEquip.'Service Status',
+                                      Patch('Maintenance History', Defaults('Maintenance History'), {
+                                          Summary: If(ctxMode = "new", "Registered " & gblSaved.'Equipment ID', "Status set to " & ddStatus_EqE.Selected.Value & " by " & User().FullName),
+                                          'Event Type': If(ctxMode = "new", 'History Event Type'.Registration, 'History Event Type'.'Status Change'),
+                                          'Event Date': Now(), Equipment: gblSaved,
+                                          'Status Before': If(ctxMode = "new", Blank(), ctxEquip.'Service Status'), 'Status After': ddStatus_EqE.Selected.Value
+                                      })
+                                  );
+                                  Notify(gblSaved.'Equipment ID' & " saved.", NotificationType.Success);
+                                  Navigate(scrEquipment, ScreenTransition.None)
+                              )
+                          )
+                  - lblHist_EqE:
+                      Control: Label@2.5.1
+                      Properties:
+                        Text: ="Service history"
+                        Visible: =ctxMode = "edit"
+                        Size: =14
+                        FontWeight: =FontWeight.Semibold
+                        Color: =gblTheme.Text
+                        Height: =30
+                  - galHist_EqE:
+                      Control: Gallery@2.15.0
+                      Variant: BrowseLayout_Vertical_TwoTextOneImageVariant_ver5.0
+                      Properties:
+                        Visible: =ctxMode = "edit"
+                        Items: =SortByColumns(Filter('Maintenance History', Equipment.Equipment = ctxEquip.Equipment), "sme_eventdate", SortOrder.Descending)
+                        Height: =320
+                        TemplateSize: =56
+                        Fill: =gblTheme.Card
+                        BorderColor: =gblTheme.Border
+                        BorderThickness: =1
+                      Children:
+                        - lblHistTitle_EqE:
+                            Control: Label@2.5.1
+                            Properties:
+                              Text: =Text(ThisItem.'Event Date', "dd mmm yyyy") & "  ·  " & ThisItem.'Event Type' & "  ·  " & ThisItem.Summary
+                              FontWeight: =FontWeight.Semibold
+                              Color: =gblTheme.Text
+                              X: =16
+                              Y: =6
+                              Width: =Parent.TemplateWidth - 32
+                        - lblHistBody_EqE:
+                            Control: Label@2.5.1
+                            Properties:
+                              Text: =Coalesce(ThisItem.'Technician'.'Full Name', "") & If(IsBlank(ThisItem.Cost), "", "  ·  Cost " & Text(ThisItem.Cost, "#,##0.00")) & If(IsBlank(ThisItem.'Downtime (hours)'), "", "  ·  Downtime " & ThisItem.'Downtime (hours)' & " h") & "  ·  " & ThisItem.Details
+                              Color: =gblTheme.Muted
+                              Size: =10
+                              X: =16
+                              Y: =30
+                              Width: =Parent.TemplateWidth - 32

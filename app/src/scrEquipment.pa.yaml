@@ -1,0 +1,245 @@
+Screens:
+  scrEquipment:
+    Properties:
+      Fill: =gblTheme.Bg
+    Children:
+      - conRoot_Eq:
+          Control: GroupContainer@1.3.0
+          Variant: AutoLayout
+          Properties:
+            Width: =Parent.Width
+            Height: =Parent.Height
+            LayoutDirection: =LayoutDirection.Horizontal
+          Children:
+            - conNav_Eq:
+                Control: GroupContainer@1.3.0
+                Variant: AutoLayout
+                Properties:
+                  Fill: =gblTheme.Navy
+                  Width: =If(App.Width < 900, 64, 220)
+                  FillPortions: =0
+                  LayoutDirection: =LayoutDirection.Vertical
+                  AlignInContainer: =AlignInContainer.Stretch
+                Children:
+                  - lblBrand_Eq:
+                      Control: Label@2.5.1
+                      Properties:
+                        Text: =If(App.Width < 900, "SME", "Smart Medical Equipment")
+                        Color: =Color.White
+                        FontWeight: =FontWeight.Semibold
+                        Size: =13
+                        Height: =64
+                        PaddingLeft: =16
+                  - galNav_Eq:
+                      Control: Gallery@2.15.0
+                      Variant: BrowseLayout_Vertical_OneTextVariant_ver5.0
+                      Properties:
+                        Items: =Filter(colNav, Show)
+                        FillPortions: =1
+                        TemplateSize: =48
+                        TemplatePadding: =0
+                        ShowScrollbar: =false
+                        TemplateFill: =If(ThisItem.Label = "Equipment", gblTheme.NavyLight, Color.Transparent)
+                        OnSelect: =Navigate(ThisItem.Screen, ScreenTransition.None)
+                      Children:
+                        - icoNav_Eq:
+                            Control: Classic/Icon@2.5.0
+                            Properties:
+                              Icon: =ThisItem.Icon
+                              Color: =Color.White
+                              X: =20
+                              Y: =14
+                              Width: =20
+                              Height: =20
+                              OnSelect: =Select(Parent)
+                        - lblNav_Eq:
+                            Control: Label@2.5.1
+                            Properties:
+                              Text: =ThisItem.Label
+                              Visible: =App.Width >= 900
+                              Color: =Color.White
+                              X: =52
+                              Width: =Parent.TemplateWidth - 60
+                              Height: =Parent.TemplateHeight
+                              OnSelect: =Select(Parent)
+                  - lblUser_Eq:
+                      Control: Label@2.5.1
+                      Properties:
+                        Text: =User().FullName & Char(10) & gblRoleLabel
+                        Visible: =App.Width >= 900
+                        Color: =ColorValue("#B8C7DA")
+                        Size: =10
+                        Height: =60
+                        PaddingLeft: =16
+            - conMain_Eq:
+                Control: GroupContainer@1.3.0
+                Variant: AutoLayout
+                Properties:
+                  FillPortions: =1
+                  LayoutDirection: =LayoutDirection.Vertical
+                  PaddingTop: =20
+                  PaddingLeft: =24
+                  PaddingRight: =24
+                  PaddingBottom: =20
+                  LayoutGap: =12
+                Children:
+                  - conHead_Eq:
+                      Control: GroupContainer@1.3.0
+                      Variant: AutoLayout
+                      Properties:
+                        Height: =44
+                        LayoutDirection: =LayoutDirection.Horizontal
+                        LayoutAlignItems: =LayoutAlignItems.Center
+                        LayoutGap: =12
+                      Children:
+                        - lblTitle_Eq:
+                            Control: Label@2.5.1
+                            Properties:
+                              Text: ="Equipment register"
+                              Size: =20
+                              FontWeight: =FontWeight.Semibold
+                              Color: =gblTheme.Text
+                              FillPortions: =1
+                        - btnNew_Eq:
+                            Control: Classic/Button@2.2.0
+                            Properties:
+                              Text: ="+ Register equipment"
+                              Visible: =gblIsAdmin || gblIsEngineer
+                              Fill: =gblTheme.Teal
+                              Color: =Color.White
+                              RadiusTopLeft: =6
+                              RadiusTopRight: =6
+                              RadiusBottomLeft: =6
+                              RadiusBottomRight: =6
+                              Width: =190
+                              OnSelect: |-
+                                =Navigate(scrEquipmentEdit, ScreenTransition.None, {ctxEquip: Blank(), ctxMode: "new"})
+                  - conFilters_Eq:
+                      Control: GroupContainer@1.3.0
+                      Variant: AutoLayout
+                      Properties:
+                        Height: =44
+                        LayoutDirection: =LayoutDirection.Horizontal
+                        LayoutGap: =10
+                        LayoutWrap: =true
+                      Children:
+                        - txtSearch_Eq:
+                            Control: Classic/TextInput@2.3.2
+                            Properties:
+                              HintText: ="Search by name, equipment ID or serial number"
+                              Default: =""
+                              DelayOutput: =true
+                              FillPortions: =2
+                              BorderColor: =gblTheme.Border
+                        - ddDept_Eq:
+                            Control: Classic/ComboBox@2.4.0
+                            Properties:
+                              Items: =Sort('Hospital Departments', Name)
+                              DisplayFields: =["sme_name"]
+                              SearchFields: =["sme_name"]
+                              SelectMultiple: =false
+                              InputTextPlaceholder: ="All departments"
+                              FillPortions: =1
+                        - ddCat_Eq:
+                            Control: Classic/ComboBox@2.4.0
+                            Properties:
+                              Items: =Sort('Equipment Categories', Name)
+                              DisplayFields: =["sme_name"]
+                              SearchFields: =["sme_name"]
+                              SelectMultiple: =false
+                              InputTextPlaceholder: ="All categories"
+                              FillPortions: =1
+                        - ddStatus_Eq:
+                            Control: Classic/DropDown@2.3.1
+                            Properties:
+                              Items: |-
+                                =Table({Label: "All statuses", V: Blank()}, {Label: "Available", V: 'Service Status'.Available},
+                                    {Label: "In Use", V: 'Service Status'.'In Use'}, {Label: "Under Maintenance", V: 'Service Status'.'Under Maintenance'},
+                                    {Label: "Out of Service", V: 'Service Status'.'Out of Service'}, {Label: "Retired", V: 'Service Status'.Retired})
+                              Value: ="Label"
+                              FillPortions: =1
+                  - galEq_Eq:
+                      Control: Gallery@2.15.0
+                      Variant: BrowseLayout_Vertical_TwoTextOneImageVariant_ver5.0
+                      Properties:
+                        # StartsWith and = on lookups and choices all delegate to Dataverse.
+                        Items: |-
+                          =SortByColumns(
+                              Filter(Equipment,
+                                  (IsBlank(txtSearch_Eq.Text) || StartsWith('Display Name', txtSearch_Eq.Text) ||
+                                      StartsWith('Equipment ID', txtSearch_Eq.Text) || StartsWith('Serial Number', txtSearch_Eq.Text)) &&
+                                  (IsBlank(ddDept_Eq.Selected) || Department.'Hospital Department' = ddDept_Eq.Selected.'Hospital Department') &&
+                                  (IsBlank(ddCat_Eq.Selected) || Category.'Equipment Category' = ddCat_Eq.Selected.'Equipment Category') &&
+                                  (IsBlank(ddStatus_Eq.Selected.V) || 'Service Status' = ddStatus_Eq.Selected.V)
+                              ),
+                              "sme_name", SortOrder.Ascending)
+                        FillPortions: =1
+                        TemplateSize: =58
+                        Fill: =gblTheme.Card
+                        BorderColor: =gblTheme.Border
+                        BorderThickness: =1
+                        OnSelect: |-
+                          =Navigate(scrEquipmentEdit, ScreenTransition.None, {ctxEquip: ThisItem, ctxMode: "edit"})
+                      Children:
+                        - lblEqName_Eq:
+                            Control: Label@2.5.1
+                            Properties:
+                              Text: =ThisItem.'Display Name'
+                              FontWeight: =FontWeight.Semibold
+                              Color: =gblTheme.Text
+                              X: =16
+                              Y: =6
+                              Width: =Parent.TemplateWidth * 0.35
+                        - lblEqId_Eq:
+                            Control: Label@2.5.1
+                            Properties:
+                              Text: =ThisItem.'Equipment ID' & " · " & ThisItem.Manufacturer & " " & ThisItem.Model & " · S/N " & ThisItem.'Serial Number'
+                              Color: =gblTheme.Muted
+                              Size: =10
+                              X: =16
+                              Y: =30
+                              Width: =Parent.TemplateWidth * 0.5
+                        - lblEqDept_Eq:
+                            Control: Label@2.5.1
+                            Properties:
+                              Text: =ThisItem.Department.Name & Char(10) & ThisItem.Location.Name
+                              Visible: =App.Width >= 1100
+                              Color: =gblTheme.Muted
+                              Size: =10
+                              X: =Parent.TemplateWidth * 0.5
+                              Y: =6
+                              Width: =Parent.TemplateWidth * 0.25
+                              Height: =46
+                        - lblEqPm_Eq:
+                            Control: Label@2.5.1
+                            Properties:
+                              Text: ="Next PM " & If(IsBlank(ThisItem.'Next PM Due'), "—", Text(ThisItem.'Next PM Due', "dd mmm yyyy"))
+                              Color: =If(ThisItem.'Next PM Due' < Today(), gblTheme.Bad, gblTheme.Muted)
+                              Size: =10
+                              X: =Parent.TemplateWidth * 0.75 - 40
+                              Y: =18
+                              Width: =130
+                        - lblEqStatus_Eq:
+                            Control: Label@2.5.1
+                            Properties:
+                              Text: =ThisItem.'Service Status'
+                              Align: =Align.Center
+                              Size: =9
+                              Color: =Color.White
+                              Fill: |-
+                                =Switch(ThisItem.'Service Status',
+                                    'Service Status'.Available, gblTheme.Ok, 'Service Status'.'In Use', gblTheme.Info,
+                                    'Service Status'.'Under Maintenance', gblTheme.Warn, 'Service Status'.'Out of Service', gblTheme.Bad,
+                                    gblTheme.Muted)
+                              X: =Parent.TemplateWidth - 150
+                              Y: =16
+                              Width: =134
+                              Height: =26
+                              BorderRadius: =13
+                  - lblCount_Eq:
+                      Control: Label@2.5.1
+                      Properties:
+                        Text: =CountRows(galEq_Eq.AllItems) & " shown"
+                        Color: =gblTheme.Muted
+                        Size: =10
+                        Height: =20

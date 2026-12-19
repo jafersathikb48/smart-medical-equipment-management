@@ -1,0 +1,645 @@
+{
+  "name": "SME-ApplyApprovalDecision",
+  "description": "Applies an approval decision, whether made in the app, Outlook or Teams: cost status, request status and history.",
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "sme_DataverseConnection"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      },
+      "shared_office365": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "sme_OutlookConnection"
+        },
+        "api": {
+          "name": "shared_office365"
+        }
+      },
+      "shared_teams": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "sme_TeamsConnection"
+        },
+        "api": {
+          "name": "shared_teams"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        },
+        "sme_BiomedLeadEmail (sme_BiomedLeadEmail)": {
+          "defaultValue": "biomed.lead@contosohospital.example",
+          "type": "String",
+          "metadata": {
+            "schemaName": "sme_BiomedLeadEmail",
+            "description": "Biomedical engineering lead mailbox"
+          }
+        },
+        "sme_TeamsGroupId (sme_TeamsGroupId)": {
+          "defaultValue": "",
+          "type": "String",
+          "metadata": {
+            "schemaName": "sme_TeamsGroupId",
+            "description": "Microsoft 365 group ID of the Biomedical Engineering team"
+          }
+        },
+        "sme_TeamsChannelId (sme_TeamsChannelId)": {
+          "defaultValue": "",
+          "type": "String",
+          "metadata": {
+            "schemaName": "sme_TeamsChannelId",
+            "description": "Channel ID for alerts"
+          }
+        }
+      },
+      "triggers": {
+        "When_a_row_changes": {
+          "type": "OpenApiConnectionWebhook",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "SubscribeWebhookTrigger",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "subscriptionRequest/message": 3,
+              "subscriptionRequest/entityname": "sme_approvalrecord",
+              "subscriptionRequest/scope": 4,
+              "subscriptionRequest/filteringattributes": "sme_status"
+            },
+            "authentication": "@parameters('$authentication')"
+          },
+          "conditions": [
+            {
+              "expression": "@or(equals(triggerOutputs()?['body/sme_status'], 100000001), equals(triggerOutputs()?['body/sme_status'], 100000002))"
+            }
+          ]
+        }
+      },
+      "actions": {
+        "Try": {
+          "type": "Scope",
+          "actions": {
+            "Get_record": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "GetItem",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "sme_approvalrecords",
+                  "recordId": "@triggerOutputs()?['body/sme_approvalrecordid']"
+                },
+                "authentication": "@parameters('$authentication')",
+                "retryPolicy": {
+                  "type": "exponential",
+                  "count": 4,
+                  "interval": "PT10S",
+                  "minimumInterval": "PT5S",
+                  "maximumInterval": "PT1H"
+                }
+              },
+              "runAfter": {}
+            },
+            "Claim_notification": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "CreateRecord",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "sme_notifications",
+                  "item/sme_name": "Approval decided: @{outputs('Get_record')?['body/sme_name']}",
+                  "item/sme_dedupekey": "APPROVAL|@{triggerOutputs()?['body/sme_approvalrecordid']}|@{triggerOutputs()?['body/sme_status']}",
+                  "item/sme_type": 100000006,
+                  "item/sme_channel": 100000000,
+                  "item/sme_status": 100000000,
+                  "item/sme_recipient": "@{outputs('Get_record')?['body/sme_approveremail']}"
+                },
+                "authentication": "@parameters('$authentication')",
+                "retryPolicy": {
+                  "type": "none"
+                }
+              },
+              "runAfter": {
+                "Get_record": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Stop_if_already_sent": {
+              "type": "If",
+              "expression": {
+                "or": [
+                  {
+                    "equals": [
+                      "@outputs('Claim_notification')?['statusCode']",
+                      412
+                    ]
+                  },
+                  {
+                    "equals": [
+                      "@outputs('Claim_notification')?['statusCode']",
+                      409
+                    ]
+                  },
+                  {
+                    "contains": [
+                      "@string(outputs('Claim_notification')?['body'])",
+                      "0x80060892"
+                    ]
+                  }
+                ]
+              },
+              "actions": {
+                "Already_sent_for_this_event": {
+                  "type": "Terminate",
+                  "inputs": {
+                    "runStatus": "Succeeded"
+                  },
+                  "runAfter": {}
+                }
+              },
+              "else": {
+                "actions": {
+                  "Claim_failed_for_another_reason": {
+                    "type": "Terminate",
+                    "inputs": {
+                      "runStatus": "Failed",
+                      "runError": {
+                        "code": "SMEFlowError",
+                        "message": "Could not create the notification row"
+                      }
+                    },
+                    "runAfter": {}
+                  }
+                }
+              },
+              "runAfter": {
+                "Claim_notification": [
+                  "Failed"
+                ]
+              }
+            },
+            "By_type": {
+              "type": "Switch",
+              "expression": "@outputs('Get_record')?['body/sme_approvaltype']",
+              "runAfter": {
+                "Claim_notification": [
+                  "Succeeded"
+                ]
+              },
+              "cases": {
+                "Repair_cost": {
+                  "case": 100000001,
+                  "actions": {
+                    "List_linked_costs": {
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "host": {
+                          "connectionName": "shared_commondataserviceforapps",
+                          "operationId": "ListRecords",
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                        },
+                        "parameters": {
+                          "entityName": "sme_repaircosts",
+                          "$filter": "_sme_approvalrecord_value eq @{triggerOutputs()?['body/sme_approvalrecordid']}",
+                          "$select": "sme_repaircostid"
+                        },
+                        "authentication": "@parameters('$authentication')",
+                        "retryPolicy": {
+                          "type": "exponential",
+                          "count": 4,
+                          "interval": "PT10S",
+                          "minimumInterval": "PT5S",
+                          "maximumInterval": "PT1H"
+                        }
+                      },
+                      "runAfter": {}
+                    },
+                    "Set_cost_status": {
+                      "type": "Foreach",
+                      "foreach": "@outputs('List_linked_costs')?['body/value']",
+                      "actions": {
+                        "Update_cost": {
+                          "type": "OpenApiConnection",
+                          "inputs": {
+                            "host": {
+                              "connectionName": "shared_commondataserviceforapps",
+                              "operationId": "UpdateRecord",
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                            },
+                            "parameters": {
+                              "entityName": "sme_repaircosts",
+                              "recordId": "@items('Set_cost_status')?['sme_repaircostid']",
+                              "item/sme_approvalstatus": "@if(equals(triggerOutputs()?['body/sme_status'], 100000001), 100000002, 100000003)"
+                            },
+                            "authentication": "@parameters('$authentication')",
+                            "retryPolicy": {
+                              "type": "exponential",
+                              "count": 4,
+                              "interval": "PT10S",
+                              "minimumInterval": "PT5S",
+                              "maximumInterval": "PT1H"
+                            }
+                          },
+                          "runAfter": {}
+                        }
+                      },
+                      "runAfter": {
+                        "List_linked_costs": [
+                          "Succeeded"
+                        ]
+                      },
+                      "runtimeConfiguration": {
+                        "concurrency": {
+                          "repetitions": 1
+                        }
+                      }
+                    },
+                    "Get_request": {
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "host": {
+                          "connectionName": "shared_commondataserviceforapps",
+                          "operationId": "GetItem",
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                        },
+                        "parameters": {
+                          "entityName": "sme_maintenancerequests",
+                          "recordId": "@outputs('Get_record')?['body/_sme_maintenancerequest_value']"
+                        },
+                        "authentication": "@parameters('$authentication')",
+                        "retryPolicy": {
+                          "type": "exponential",
+                          "count": 4,
+                          "interval": "PT10S",
+                          "minimumInterval": "PT5S",
+                          "maximumInterval": "PT1H"
+                        }
+                      },
+                      "runAfter": {
+                        "Set_cost_status": [
+                          "Succeeded"
+                        ]
+                      }
+                    },
+                    "Pending_costs_left": {
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "host": {
+                          "connectionName": "shared_commondataserviceforapps",
+                          "operationId": "ListRecords",
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                        },
+                        "parameters": {
+                          "entityName": "sme_repaircosts",
+                          "$filter": "_sme_maintenancerequest_value eq @{outputs('Get_record')?['body/_sme_maintenancerequest_value']} and sme_approvalstatus eq 100000001",
+                          "$select": "sme_repaircostid"
+                        },
+                        "authentication": "@parameters('$authentication')",
+                        "retryPolicy": {
+                          "type": "exponential",
+                          "count": 4,
+                          "interval": "PT10S",
+                          "minimumInterval": "PT5S",
+                          "maximumInterval": "PT1H"
+                        }
+                      },
+                      "runAfter": {
+                        "Get_request": [
+                          "Succeeded"
+                        ]
+                      }
+                    },
+                    "Resume_request": {
+                      "type": "If",
+                      "expression": {
+                        "and": [
+                          {
+                            "equals": [
+                              "@outputs('Get_request')?['body/sme_status']",
+                              100000004
+                            ]
+                          },
+                          {
+                            "equals": [
+                              "@length(outputs('Pending_costs_left')?['body/value'])",
+                              0
+                            ]
+                          }
+                        ]
+                      },
+                      "actions": {
+                        "Back_to_in_progress": {
+                          "type": "OpenApiConnection",
+                          "inputs": {
+                            "host": {
+                              "connectionName": "shared_commondataserviceforapps",
+                              "operationId": "UpdateRecord",
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                            },
+                            "parameters": {
+                              "entityName": "sme_maintenancerequests",
+                              "recordId": "@outputs('Get_request')?['body/sme_maintenancerequestid']",
+                              "item/sme_status": 100000002,
+                              "item/sme_progressnotes": "@{outputs('Get_request')?['body/sme_progressnotes']}\n@{formatDateTime(utcNow(), 'dd MMM HH:mm')} Cost @{if(equals(triggerOutputs()?['body/sme_status'], 100000001), 'approved', 'rejected')}: @{outputs('Get_record')?['body/sme_comments']}"
+                            },
+                            "authentication": "@parameters('$authentication')",
+                            "retryPolicy": {
+                              "type": "exponential",
+                              "count": 4,
+                              "interval": "PT10S",
+                              "minimumInterval": "PT5S",
+                              "maximumInterval": "PT1H"
+                            }
+                          },
+                          "runAfter": {}
+                        }
+                      },
+                      "else": {
+                        "actions": {}
+                      },
+                      "runAfter": {
+                        "Pending_costs_left": [
+                          "Succeeded"
+                        ]
+                      }
+                    }
+                  }
+                },
+                "Replacement": {
+                  "case": 100000002,
+                  "actions": {
+                    "History_replacement": {
+                      "type": "If",
+                      "expression": "equals(triggerOutputs()?['body/sme_status'], 100000001)",
+                      "actions": {
+                        "Write_history": {
+                          "type": "OpenApiConnection",
+                          "inputs": {
+                            "host": {
+                              "connectionName": "shared_commondataserviceforapps",
+                              "operationId": "CreateRecord",
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                            },
+                            "parameters": {
+                              "entityName": "sme_maintenancehistories",
+                              "item/sme_name": "Replacement approved: @{outputs('Get_record')?['body/sme_name']}",
+                              "item/sme_eventtype": 100000005,
+                              "item/sme_eventdate": "@{utcNow()}",
+                              "item/sme_cost": "@outputs('Get_record')?['body/sme_amount']",
+                              "item/sme_details": "Approved by @{outputs('Get_record')?['body/sme_approveremail']}. @{outputs('Get_record')?['body/sme_comments']}",
+                              "item/sme_equipment@odata.bind": "/sme_equipments(@{outputs('Get_record')?['body/_sme_equipment_value']})"
+                            },
+                            "authentication": "@parameters('$authentication')",
+                            "retryPolicy": {
+                              "type": "exponential",
+                              "count": 4,
+                              "interval": "PT10S",
+                              "minimumInterval": "PT5S",
+                              "maximumInterval": "PT1H"
+                            }
+                          },
+                          "runAfter": {}
+                        }
+                      },
+                      "else": {
+                        "actions": {}
+                      },
+                      "runAfter": {}
+                    }
+                  }
+                }
+              },
+              "default": {
+                "actions": {}
+              }
+            },
+            "Tell_requester": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_office365",
+                  "operationId": "SendEmailV2",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365"
+                },
+                "parameters": {
+                  "emailMessage/To": "@{outputs('Get_record')?['body/sme_approveremail']};@{parameters('sme_BiomedLeadEmail (sme_BiomedLeadEmail)')}",
+                  "emailMessage/Subject": "@{if(equals(triggerOutputs()?['body/sme_status'], 100000001), 'Approved', 'Rejected')}: @{outputs('Get_record')?['body/sme_name']}",
+                  "emailMessage/Body": "<p>@{outputs('Get_record')?['body/sme_name']} was @{if(equals(triggerOutputs()?['body/sme_status'], 100000001), 'approved', 'rejected')}.</p><p>@{outputs('Get_record')?['body/sme_comments']}</p>",
+                  "emailMessage/Importance": "Normal"
+                },
+                "authentication": "@parameters('$authentication')",
+                "retryPolicy": {
+                  "type": "exponential",
+                  "count": 4,
+                  "interval": "PT10S",
+                  "minimumInterval": "PT5S",
+                  "maximumInterval": "PT1H"
+                }
+              },
+              "runAfter": {
+                "By_type": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Mark_sent": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "UpdateRecord",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "sme_notifications",
+                  "recordId": "@outputs('Claim_notification')?['body/sme_notificationid']",
+                  "item/sme_status": 100000001,
+                  "item/sme_senton": "@{utcNow()}"
+                },
+                "authentication": "@parameters('$authentication')",
+                "retryPolicy": {
+                  "type": "exponential",
+                  "count": 4,
+                  "interval": "PT10S",
+                  "minimumInterval": "PT5S",
+                  "maximumInterval": "PT1H"
+                }
+              },
+              "runAfter": {
+                "Tell_requester": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Log_decision": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "CreateRecord",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "sme_auditlogs",
+                  "item/sme_name": "@{outputs('Get_record')?['body/sme_name']} @{if(equals(triggerOutputs()?['body/sme_status'], 100000001), 'approved', 'rejected')}",
+                  "item/sme_eventtype": 100000003,
+                  "item/sme_severity": 100000000,
+                  "item/sme_tablename": "sme_approvalrecord",
+                  "item/sme_recordid": "@triggerOutputs()?['body/sme_approvalrecordid']",
+                  "item/sme_actor": "@{workflow()?['tags']?['flowDisplayName']}",
+                  "item/sme_details": "",
+                  "item/sme_flowname": "@{workflow()?['tags']?['flowDisplayName']}",
+                  "item/sme_flowrunid": "@{workflow()?['run']?['name']}",
+                  "item/sme_occurredon": "@{utcNow()}"
+                },
+                "authentication": "@parameters('$authentication')",
+                "retryPolicy": {
+                  "type": "exponential",
+                  "count": 4,
+                  "interval": "PT10S",
+                  "minimumInterval": "PT5S",
+                  "maximumInterval": "PT1H"
+                }
+              },
+              "runAfter": {
+                "By_type": [
+                  "Succeeded"
+                ]
+              }
+            }
+          },
+          "runAfter": {}
+        },
+        "Catch": {
+          "type": "Scope",
+          "actions": {
+            "Failed_actions": {
+              "type": "Query",
+              "inputs": {
+                "from": "@result('Try')",
+                "where": "@equals(item()?['status'], 'Failed')"
+              },
+              "runAfter": {}
+            },
+            "Log_error": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "CreateRecord",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "sme_auditlogs",
+                  "item/sme_name": "SME-ApplyApprovalDecision: run failed",
+                  "item/sme_eventtype": 100000004,
+                  "item/sme_severity": 100000002,
+                  "item/sme_tablename": "",
+                  "item/sme_recordid": "",
+                  "item/sme_actor": "@{workflow()?['tags']?['flowDisplayName']}",
+                  "item/sme_details": "@{string(body('Failed_actions'))}",
+                  "item/sme_flowname": "@{workflow()?['tags']?['flowDisplayName']}",
+                  "item/sme_flowrunid": "@{workflow()?['run']?['name']}",
+                  "item/sme_occurredon": "@{utcNow()}"
+                },
+                "authentication": "@parameters('$authentication')",
+                "retryPolicy": {
+                  "type": "exponential",
+                  "count": 4,
+                  "interval": "PT10S",
+                  "minimumInterval": "PT5S",
+                  "maximumInterval": "PT1H"
+                }
+              },
+              "runAfter": {
+                "Failed_actions": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Alert_team": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_teams",
+                  "operationId": "PostMessageToConversation",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_teams"
+                },
+                "parameters": {
+                  "poster": "Flow bot",
+                  "location": "Channel",
+                  "body/recipient/groupId": "@parameters('sme_TeamsGroupId (sme_TeamsGroupId)')",
+                  "body/recipient/channelId": "@parameters('sme_TeamsChannelId (sme_TeamsChannelId)')",
+                  "body/messageBody": "<b>SME-ApplyApprovalDecision</b> failed. Run @{workflow()?['run']?['name']}. Details are in Audit Logs."
+                },
+                "authentication": "@parameters('$authentication')",
+                "retryPolicy": {
+                  "type": "exponential",
+                  "count": 4,
+                  "interval": "PT10S",
+                  "minimumInterval": "PT5S",
+                  "maximumInterval": "PT1H"
+                }
+              },
+              "runAfter": {
+                "Log_error": [
+                  "Succeeded",
+                  "Failed"
+                ]
+              }
+            },
+            "End_as_failed": {
+              "type": "Terminate",
+              "inputs": {
+                "runStatus": "Failed",
+                "runError": {
+                  "code": "SMEFlowError",
+                  "message": "SME-ApplyApprovalDecision failed; see Audit Logs"
+                }
+              },
+              "runAfter": {
+                "Alert_team": [
+                  "Succeeded",
+                  "Failed",
+                  "Skipped"
+                ]
+              }
+            }
+          },
+          "runAfter": {
+            "Try": [
+              "Failed",
+              "TimedOut"
+            ]
+          }
+        }
+      },
+      "outputs": {}
+    },
+    "templateName": ""
+  },
+  "schemaVersion": "1.0.0.0"
+}

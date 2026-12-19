@@ -1,0 +1,483 @@
+{
+  "name": "SME-PMReminders",
+  "description": "Daily at 06:00: emails the department manager and biomedical lead once per due date when preventive maintenance comes into its reminder window.",
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "sme_DataverseConnection"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      },
+      "shared_office365": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "sme_OutlookConnection"
+        },
+        "api": {
+          "name": "shared_office365"
+        }
+      },
+      "shared_teams": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "sme_TeamsConnection"
+        },
+        "api": {
+          "name": "shared_teams"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        },
+        "sme_BiomedLeadEmail (sme_BiomedLeadEmail)": {
+          "defaultValue": "biomed.lead@contosohospital.example",
+          "type": "String",
+          "metadata": {
+            "schemaName": "sme_BiomedLeadEmail",
+            "description": "Biomedical engineering lead mailbox"
+          }
+        },
+        "sme_TeamsGroupId (sme_TeamsGroupId)": {
+          "defaultValue": "",
+          "type": "String",
+          "metadata": {
+            "schemaName": "sme_TeamsGroupId",
+            "description": "Microsoft 365 group ID of the Biomedical Engineering team"
+          }
+        },
+        "sme_TeamsChannelId (sme_TeamsChannelId)": {
+          "defaultValue": "",
+          "type": "String",
+          "metadata": {
+            "schemaName": "sme_TeamsChannelId",
+            "description": "Channel ID for alerts"
+          }
+        }
+      },
+      "triggers": {
+        "Recurrence": {
+          "type": "Recurrence",
+          "recurrence": {
+            "frequency": "Day",
+            "interval": 1,
+            "timeZone": "India Standard Time",
+            "schedule": {
+              "hours": [
+                "6"
+              ],
+              "minutes": [
+                0
+              ]
+            }
+          }
+        }
+      },
+      "actions": {
+        "Try": {
+          "type": "Scope",
+          "actions": {
+            "List_active_schedules": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "sme_maintenanceschedules",
+                  "$filter": "sme_isactive eq true and sme_nextdue le @{formatDateTime(addDays(utcNow(), 60), 'yyyy-MM-dd')}",
+                  "$select": "sme_name,sme_nextdue,sme_reminderdays,sme_lastreminderon,sme_tasklist,_sme_equipment_value"
+                },
+                "authentication": "@parameters('$authentication')",
+                "retryPolicy": {
+                  "type": "exponential",
+                  "count": 4,
+                  "interval": "PT10S",
+                  "minimumInterval": "PT5S",
+                  "maximumInterval": "PT1H"
+                }
+              },
+              "runAfter": {}
+            },
+            "Due_for_reminder": {
+              "type": "Query",
+              "runAfter": {
+                "List_active_schedules": [
+                  "Succeeded"
+                ]
+              },
+              "inputs": {
+                "from": "@outputs('List_active_schedules')?['body/value']",
+                "where": "@and(lessOrEquals(addDays(item()?['sme_nextdue'], mul(-1, item()?['sme_reminderdays']), 'yyyy-MM-dd'), formatDateTime(utcNow(), 'yyyy-MM-dd')), or(equals(item()?['sme_lastreminderon'], null), less(item()?['sme_lastreminderon'], addDays(item()?['sme_nextdue'], mul(-1, item()?['sme_reminderdays']), 'yyyy-MM-dd'))))"
+              }
+            },
+            "For_each_schedule": {
+              "type": "Foreach",
+              "foreach": "@body('Due_for_reminder')",
+              "actions": {
+                "Remind_one_schedule": {
+                  "type": "Scope",
+                  "actions": {
+                    "Get_equipment": {
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "host": {
+                          "connectionName": "shared_commondataserviceforapps",
+                          "operationId": "GetItem",
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                        },
+                        "parameters": {
+                          "entityName": "sme_equipments",
+                          "recordId": "@items('For_each_schedule')?['_sme_equipment_value']",
+                          "$expand": "sme_department($select=sme_name,sme_manageremail)"
+                        },
+                        "authentication": "@parameters('$authentication')",
+                        "retryPolicy": {
+                          "type": "exponential",
+                          "count": 4,
+                          "interval": "PT10S",
+                          "minimumInterval": "PT5S",
+                          "maximumInterval": "PT1H"
+                        }
+                      },
+                      "runAfter": {}
+                    },
+                    "Find_sent": {
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "host": {
+                          "connectionName": "shared_commondataserviceforapps",
+                          "operationId": "ListRecords",
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                        },
+                        "parameters": {
+                          "entityName": "sme_notifications",
+                          "$filter": "sme_dedupekey eq 'PMREMINDER|@{items('For_each_schedule')?['sme_maintenancescheduleid']}|@{items('For_each_schedule')?['sme_nextdue']}'",
+                          "$select": "sme_notificationid",
+                          "$top": 1
+                        },
+                        "authentication": "@parameters('$authentication')",
+                        "retryPolicy": {
+                          "type": "exponential",
+                          "count": 4,
+                          "interval": "PT10S",
+                          "minimumInterval": "PT5S",
+                          "maximumInterval": "PT1H"
+                        }
+                      },
+                      "runAfter": {
+                        "Get_equipment": [
+                          "Succeeded"
+                        ]
+                      }
+                    },
+                    "If_not_sent_yet": {
+                      "type": "If",
+                      "expression": {
+                        "equals": [
+                          "@length(outputs('Find_sent')?['body/value'])",
+                          0
+                        ]
+                      },
+                      "actions": {
+                        "Claim_notification": {
+                          "type": "OpenApiConnection",
+                          "inputs": {
+                            "host": {
+                              "connectionName": "shared_commondataserviceforapps",
+                              "operationId": "CreateRecord",
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                            },
+                            "parameters": {
+                              "entityName": "sme_notifications",
+                              "item/sme_name": "PM due @{items('For_each_schedule')?['sme_nextdue']}: @{outputs('Get_equipment')?['body/sme_name']}",
+                              "item/sme_dedupekey": "PMREMINDER|@{items('For_each_schedule')?['sme_maintenancescheduleid']}|@{items('For_each_schedule')?['sme_nextdue']}",
+                              "item/sme_type": 100000001,
+                              "item/sme_channel": 100000000,
+                              "item/sme_status": 100000000,
+                              "item/sme_recipient": "@{outputs('Get_equipment')?['body/sme_department']?['sme_manageremail']};@{parameters('sme_BiomedLeadEmail (sme_BiomedLeadEmail)')}",
+                              "item/sme_relatedequipment@odata.bind": "/sme_equipments(@{items('For_each_schedule')?['_sme_equipment_value']})"
+                            },
+                            "authentication": "@parameters('$authentication')",
+                            "retryPolicy": {
+                              "type": "none"
+                            }
+                          },
+                          "runAfter": {}
+                        },
+                        "Send_reminder": {
+                          "type": "OpenApiConnection",
+                          "inputs": {
+                            "host": {
+                              "connectionName": "shared_office365",
+                              "operationId": "SendEmailV2",
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365"
+                            },
+                            "parameters": {
+                              "emailMessage/To": "@{outputs('Get_equipment')?['body/sme_department']?['sme_manageremail']};@{parameters('sme_BiomedLeadEmail (sme_BiomedLeadEmail)')}",
+                              "emailMessage/Subject": "Preventive maintenance due @{formatDateTime(items('For_each_schedule')?['sme_nextdue'], 'dd MMM yyyy')}: @{outputs('Get_equipment')?['body/sme_name']}",
+                              "emailMessage/Body": "<p><b>@{outputs('Get_equipment')?['body/sme_name']}</b> (@{outputs('Get_equipment')?['body/sme_assettag']}) is due for preventive maintenance on @{formatDateTime(items('For_each_schedule')?['sme_nextdue'], 'dd MMM yyyy')}.</p><p>Tasks: @{items('For_each_schedule')?['sme_tasklist']}</p><p>Please plan downtime with the ward. A biomedical engineer creates the work order from the PM Schedules screen.</p>",
+                              "emailMessage/Importance": "Normal"
+                            },
+                            "authentication": "@parameters('$authentication')",
+                            "retryPolicy": {
+                              "type": "exponential",
+                              "count": 4,
+                              "interval": "PT10S",
+                              "minimumInterval": "PT5S",
+                              "maximumInterval": "PT1H"
+                            }
+                          },
+                          "runAfter": {
+                            "Claim_notification": [
+                              "Succeeded"
+                            ]
+                          }
+                        },
+                        "Record_reminder_date": {
+                          "type": "OpenApiConnection",
+                          "inputs": {
+                            "host": {
+                              "connectionName": "shared_commondataserviceforapps",
+                              "operationId": "UpdateRecord",
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                            },
+                            "parameters": {
+                              "entityName": "sme_maintenanceschedules",
+                              "recordId": "@items('For_each_schedule')?['sme_maintenancescheduleid']",
+                              "item/sme_lastreminderon": "@{formatDateTime(utcNow(), 'yyyy-MM-dd')}"
+                            },
+                            "authentication": "@parameters('$authentication')",
+                            "retryPolicy": {
+                              "type": "exponential",
+                              "count": 4,
+                              "interval": "PT10S",
+                              "minimumInterval": "PT5S",
+                              "maximumInterval": "PT1H"
+                            }
+                          },
+                          "runAfter": {
+                            "Send_reminder": [
+                              "Succeeded"
+                            ]
+                          }
+                        },
+                        "Mark_sent": {
+                          "type": "OpenApiConnection",
+                          "inputs": {
+                            "host": {
+                              "connectionName": "shared_commondataserviceforapps",
+                              "operationId": "UpdateRecord",
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                            },
+                            "parameters": {
+                              "entityName": "sme_notifications",
+                              "recordId": "@outputs('Claim_notification')?['body/sme_notificationid']",
+                              "item/sme_status": 100000001,
+                              "item/sme_senton": "@{utcNow()}"
+                            },
+                            "authentication": "@parameters('$authentication')",
+                            "retryPolicy": {
+                              "type": "exponential",
+                              "count": 4,
+                              "interval": "PT10S",
+                              "minimumInterval": "PT5S",
+                              "maximumInterval": "PT1H"
+                            }
+                          },
+                          "runAfter": {
+                            "Send_reminder": [
+                              "Succeeded"
+                            ]
+                          }
+                        }
+                      },
+                      "else": {
+                        "actions": {}
+                      },
+                      "runAfter": {
+                        "Find_sent": [
+                          "Succeeded"
+                        ]
+                      }
+                    }
+                  },
+                  "runAfter": {}
+                },
+                "Log_schedule_error": {
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps",
+                      "operationId": "CreateRecord",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "sme_auditlogs",
+                      "item/sme_name": "PM reminder failed for schedule @{items('For_each_schedule')?['sme_name']}",
+                      "item/sme_eventtype": 100000004,
+                      "item/sme_severity": 100000001,
+                      "item/sme_tablename": "sme_maintenanceschedule",
+                      "item/sme_recordid": "@{items('For_each_schedule')?['sme_maintenancescheduleid']}",
+                      "item/sme_actor": "@{workflow()?['tags']?['flowDisplayName']}",
+                      "item/sme_details": "@{string(result('Remind_one_schedule'))}",
+                      "item/sme_flowname": "@{workflow()?['tags']?['flowDisplayName']}",
+                      "item/sme_flowrunid": "@{workflow()?['run']?['name']}",
+                      "item/sme_occurredon": "@{utcNow()}"
+                    },
+                    "authentication": "@parameters('$authentication')",
+                    "retryPolicy": {
+                      "type": "exponential",
+                      "count": 4,
+                      "interval": "PT10S",
+                      "minimumInterval": "PT5S",
+                      "maximumInterval": "PT1H"
+                    }
+                  },
+                  "runAfter": {
+                    "Remind_one_schedule": [
+                      "Failed",
+                      "TimedOut"
+                    ]
+                  }
+                }
+              },
+              "runAfter": {
+                "Due_for_reminder": [
+                  "Succeeded"
+                ]
+              },
+              "runtimeConfiguration": {
+                "concurrency": {
+                  "repetitions": 5
+                }
+              }
+            }
+          },
+          "runAfter": {}
+        },
+        "Catch": {
+          "type": "Scope",
+          "actions": {
+            "Failed_actions": {
+              "type": "Query",
+              "inputs": {
+                "from": "@result('Try')",
+                "where": "@equals(item()?['status'], 'Failed')"
+              },
+              "runAfter": {}
+            },
+            "Log_error": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "CreateRecord",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "sme_auditlogs",
+                  "item/sme_name": "SME-PMReminders: run failed",
+                  "item/sme_eventtype": 100000004,
+                  "item/sme_severity": 100000002,
+                  "item/sme_tablename": "",
+                  "item/sme_recordid": "",
+                  "item/sme_actor": "@{workflow()?['tags']?['flowDisplayName']}",
+                  "item/sme_details": "@{string(body('Failed_actions'))}",
+                  "item/sme_flowname": "@{workflow()?['tags']?['flowDisplayName']}",
+                  "item/sme_flowrunid": "@{workflow()?['run']?['name']}",
+                  "item/sme_occurredon": "@{utcNow()}"
+                },
+                "authentication": "@parameters('$authentication')",
+                "retryPolicy": {
+                  "type": "exponential",
+                  "count": 4,
+                  "interval": "PT10S",
+                  "minimumInterval": "PT5S",
+                  "maximumInterval": "PT1H"
+                }
+              },
+              "runAfter": {
+                "Failed_actions": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Alert_team": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_teams",
+                  "operationId": "PostMessageToConversation",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_teams"
+                },
+                "parameters": {
+                  "poster": "Flow bot",
+                  "location": "Channel",
+                  "body/recipient/groupId": "@parameters('sme_TeamsGroupId (sme_TeamsGroupId)')",
+                  "body/recipient/channelId": "@parameters('sme_TeamsChannelId (sme_TeamsChannelId)')",
+                  "body/messageBody": "<b>SME-PMReminders</b> failed. Run @{workflow()?['run']?['name']}. Details are in Audit Logs."
+                },
+                "authentication": "@parameters('$authentication')",
+                "retryPolicy": {
+                  "type": "exponential",
+                  "count": 4,
+                  "interval": "PT10S",
+                  "minimumInterval": "PT5S",
+                  "maximumInterval": "PT1H"
+                }
+              },
+              "runAfter": {
+                "Log_error": [
+                  "Succeeded",
+                  "Failed"
+                ]
+              }
+            },
+            "End_as_failed": {
+              "type": "Terminate",
+              "inputs": {
+                "runStatus": "Failed",
+                "runError": {
+                  "code": "SMEFlowError",
+                  "message": "SME-PMReminders failed; see Audit Logs"
+                }
+              },
+              "runAfter": {
+                "Alert_team": [
+                  "Succeeded",
+                  "Failed",
+                  "Skipped"
+                ]
+              }
+            }
+          },
+          "runAfter": {
+            "Try": [
+              "Failed",
+              "TimedOut"
+            ]
+          }
+        }
+      },
+      "outputs": {}
+    },
+    "templateName": ""
+  },
+  "schemaVersion": "1.0.0.0"
+}

@@ -1,0 +1,15 @@
+id,sme_name,sme_code,sme_defaultcriticality,sme_pmintervaldays,sme_requiredskill,sme_description
+1c3100c0-34bb-5735-97ad-cdc5bb979556,Ventilator,VENT,Critical,90,Life Support,Ventilator fleet. Serviced by technicians with Life Support skill.
+1148baf5-4058-55e2-bb41-c561cee23c63,Patient Monitor,PMON,High,180,Patient Monitoring,Patient Monitor fleet. Serviced by technicians with Patient Monitoring skill.
+5b0c04ed-e0e0-562f-9147-f11415943c3c,Defibrillator,DEFIB,Critical,90,Life Support,Defibrillator fleet. Serviced by technicians with Life Support skill.
+ce5bfdcb-ecc6-561e-b0f5-1aa73c5bec47,Infusion Pump,INFP,High,180,Infusion,Infusion Pump fleet. Serviced by technicians with Infusion skill.
+0f79c1c8-9328-5dc4-93d7-d8db07a8df3f,Ultrasound System,US,Medium,180,Imaging,Ultrasound System fleet. Serviced by technicians with Imaging skill.
+8f1e22ba-4386-5405-8d5e-d5009f795f83,CT Scanner,CT,Critical,90,Imaging,CT Scanner fleet. Serviced by technicians with Imaging skill.
+48f35ddd-bd5a-576d-a4b9-51fff9564b41,MRI Scanner,MRI,Critical,90,Imaging,MRI Scanner fleet. Serviced by technicians with Imaging skill.
+bfedff6d-1c9f-5659-87f8-ce840ac3883a,Digital X-Ray,XRAY,High,180,Imaging,Digital X-Ray fleet. Serviced by technicians with Imaging skill.
+188a88c9-f1cf-5acf-8969-7065a89b2dc7,ECG Machine,ECG,Medium,365,Patient Monitoring,ECG Machine fleet. Serviced by technicians with Patient Monitoring skill.
+928d87d0-7ab5-5959-a2d6-8fd2fe59e35f,Anaesthesia Workstation,ANES,Critical,90,Surgical,Anaesthesia Workstation fleet. Serviced by technicians with Surgical skill.
+f17229b3-c8e3-5cd5-ad72-aaf23b0300ac,Autoclave,AUTOC,High,90,Sterilisation,Autoclave fleet. Serviced by technicians with Sterilisation skill.
+2f2a5444-bd26-509d-9496-4b556ab530b2,Blood Gas Analyser,BGA,High,90,Laboratory,Blood Gas Analyser fleet. Serviced by technicians with Laboratory skill.
+7f70fd50-ca71-52fe-8c43-95f5d251061e,Infant Incubator,INCUB,Critical,120,Life Support,Infant Incubator fleet. Serviced by technicians with Life Support skill.
+e6a1c179-dce0-5dbe-b049-c0bbb4793f22,Electrosurgical Unit,ESU,High,180,Surgical,Electrosurgical Unit fleet. Serviced by technicians with Surgical skill.

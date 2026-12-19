@@ -1,0 +1,550 @@
+{
+  "name": "SME-NotifyAssignment",
+  "description": "Tells the technician (Teams and email) and, for urgent work, the department manager about each assignment.",
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "sme_DataverseConnection"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      },
+      "shared_teams": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "sme_TeamsConnection"
+        },
+        "api": {
+          "name": "shared_teams"
+        }
+      },
+      "shared_office365": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "sme_OutlookConnection"
+        },
+        "api": {
+          "name": "shared_office365"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        },
+        "sme_AppUrl (sme_AppUrl)": {
+          "defaultValue": "",
+          "type": "String",
+          "metadata": {
+            "schemaName": "sme_AppUrl",
+            "description": "Play URL of the canvas app"
+          }
+        },
+        "sme_TeamsGroupId (sme_TeamsGroupId)": {
+          "defaultValue": "",
+          "type": "String",
+          "metadata": {
+            "schemaName": "sme_TeamsGroupId",
+            "description": "Microsoft 365 group ID of the Biomedical Engineering team"
+          }
+        },
+        "sme_TeamsChannelId (sme_TeamsChannelId)": {
+          "defaultValue": "",
+          "type": "String",
+          "metadata": {
+            "schemaName": "sme_TeamsChannelId",
+            "description": "Channel ID for alerts"
+          }
+        }
+      },
+      "triggers": {
+        "When_a_row_changes": {
+          "type": "OpenApiConnectionWebhook",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "SubscribeWebhookTrigger",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "subscriptionRequest/message": 3,
+              "subscriptionRequest/entityname": "sme_maintenancerequest",
+              "subscriptionRequest/scope": 4,
+              "subscriptionRequest/filteringattributes": "sme_assignedtechnician"
+            },
+            "authentication": "@parameters('$authentication')"
+          },
+          "conditions": [
+            {
+              "expression": "@not(equals(triggerOutputs()?['body/_sme_assignedtechnician_value'], null))"
+            }
+          ]
+        }
+      },
+      "actions": {
+        "Try": {
+          "type": "Scope",
+          "actions": {
+            "Get_request": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "GetItem",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "sme_maintenancerequests",
+                  "recordId": "@triggerOutputs()?['body/sme_maintenancerequestid']"
+                },
+                "authentication": "@parameters('$authentication')",
+                "retryPolicy": {
+                  "type": "exponential",
+                  "count": 4,
+                  "interval": "PT10S",
+                  "minimumInterval": "PT5S",
+                  "maximumInterval": "PT1H"
+                }
+              },
+              "runAfter": {}
+            },
+            "Get_technician": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "GetItem",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "sme_technicians",
+                  "recordId": "@outputs('Get_request')?['body/_sme_assignedtechnician_value']"
+                },
+                "authentication": "@parameters('$authentication')",
+                "retryPolicy": {
+                  "type": "exponential",
+                  "count": 4,
+                  "interval": "PT10S",
+                  "minimumInterval": "PT5S",
+                  "maximumInterval": "PT1H"
+                }
+              },
+              "runAfter": {
+                "Get_request": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Get_equipment": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "GetItem",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "sme_equipments",
+                  "recordId": "@outputs('Get_request')?['body/_sme_equipment_value']",
+                  "$expand": "sme_location($select=sme_name),sme_department($select=sme_manageremail)"
+                },
+                "authentication": "@parameters('$authentication')",
+                "retryPolicy": {
+                  "type": "exponential",
+                  "count": 4,
+                  "interval": "PT10S",
+                  "minimumInterval": "PT5S",
+                  "maximumInterval": "PT1H"
+                }
+              },
+              "runAfter": {
+                "Get_request": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Claim_notification": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "CreateRecord",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "sme_notifications",
+                  "item/sme_name": "New assignment @{outputs('Get_request')?['body/sme_requestnumber']}",
+                  "item/sme_dedupekey": "ASSIGN|@{outputs('Get_request')?['body/sme_maintenancerequestid']}|@{outputs('Get_technician')?['body/sme_technicianid']}",
+                  "item/sme_type": 100000000,
+                  "item/sme_channel": 100000001,
+                  "item/sme_status": 100000000,
+                  "item/sme_recipient": "@{outputs('Get_technician')?['body/sme_email']}",
+                  "item/sme_relatedrequest@odata.bind": "/sme_maintenancerequests(@{outputs('Get_request')?['body/sme_maintenancerequestid']})"
+                },
+                "authentication": "@parameters('$authentication')",
+                "retryPolicy": {
+                  "type": "none"
+                }
+              },
+              "runAfter": {
+                "Get_technician": [
+                  "Succeeded"
+                ],
+                "Get_equipment": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Stop_if_already_sent": {
+              "type": "If",
+              "expression": {
+                "or": [
+                  {
+                    "equals": [
+                      "@outputs('Claim_notification')?['statusCode']",
+                      412
+                    ]
+                  },
+                  {
+                    "equals": [
+                      "@outputs('Claim_notification')?['statusCode']",
+                      409
+                    ]
+                  },
+                  {
+                    "contains": [
+                      "@string(outputs('Claim_notification')?['body'])",
+                      "0x80060892"
+                    ]
+                  }
+                ]
+              },
+              "actions": {
+                "Already_sent_for_this_event": {
+                  "type": "Terminate",
+                  "inputs": {
+                    "runStatus": "Succeeded"
+                  },
+                  "runAfter": {}
+                }
+              },
+              "else": {
+                "actions": {
+                  "Claim_failed_for_another_reason": {
+                    "type": "Terminate",
+                    "inputs": {
+                      "runStatus": "Failed",
+                      "runError": {
+                        "code": "SMEFlowError",
+                        "message": "Could not create the notification row"
+                      }
+                    },
+                    "runAfter": {}
+                  }
+                }
+              },
+              "runAfter": {
+                "Claim_notification": [
+                  "Failed"
+                ]
+              }
+            },
+            "Teams_to_technician": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_teams",
+                  "operationId": "PostMessageToConversation",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_teams"
+                },
+                "parameters": {
+                  "poster": "Flow bot",
+                  "location": "Chat with Flow bot",
+                  "body/recipient": "@{outputs('Get_technician')?['body/sme_email']}",
+                  "body/messageBody": "<b>New assignment @{outputs('Get_request')?['body/sme_requestnumber']}</b> (@{outputs('Get_request')?['body/sme_priority@OData.Community.Display.V1.FormattedValue']})<br>@{outputs('Get_request')?['body/sme_title']}<br>Location: @{outputs('Get_equipment')?['body/sme_location']?['sme_name']}<br>Due: @{formatDateTime(outputs('Get_request')?['body/sme_duedate'], 'dd MMM HH:mm')} UTC<br><a href=\"@{parameters('sme_AppUrl (sme_AppUrl)')}\">Open in the app</a>"
+                },
+                "authentication": "@parameters('$authentication')",
+                "retryPolicy": {
+                  "type": "exponential",
+                  "count": 4,
+                  "interval": "PT10S",
+                  "minimumInterval": "PT5S",
+                  "maximumInterval": "PT1H"
+                }
+              },
+              "runAfter": {
+                "Claim_notification": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Email_to_technician": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_office365",
+                  "operationId": "SendEmailV2",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365"
+                },
+                "parameters": {
+                  "emailMessage/To": "@{outputs('Get_technician')?['body/sme_email']}",
+                  "emailMessage/Subject": "Assigned: @{outputs('Get_request')?['body/sme_requestnumber']} @{outputs('Get_request')?['body/sme_title']}",
+                  "emailMessage/Body": "<b>New assignment @{outputs('Get_request')?['body/sme_requestnumber']}</b> (@{outputs('Get_request')?['body/sme_priority@OData.Community.Display.V1.FormattedValue']})<br>@{outputs('Get_request')?['body/sme_title']}<br>Location: @{outputs('Get_equipment')?['body/sme_location']?['sme_name']}<br>Due: @{formatDateTime(outputs('Get_request')?['body/sme_duedate'], 'dd MMM HH:mm')} UTC<br><a href=\"@{parameters('sme_AppUrl (sme_AppUrl)')}\">Open in the app</a>",
+                  "emailMessage/Importance": "@{if(equals(outputs('Get_request')?['body/sme_priority'], 100000000), 'High', 'Normal')}"
+                },
+                "authentication": "@parameters('$authentication')",
+                "retryPolicy": {
+                  "type": "exponential",
+                  "count": 4,
+                  "interval": "PT10S",
+                  "minimumInterval": "PT5S",
+                  "maximumInterval": "PT1H"
+                }
+              },
+              "runAfter": {
+                "Claim_notification": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Inform_manager_if_urgent": {
+              "type": "If",
+              "expression": {
+                "or": [
+                  {
+                    "equals": [
+                      "@outputs('Get_request')?['body/sme_priority']",
+                      100000000
+                    ]
+                  },
+                  {
+                    "equals": [
+                      "@outputs('Get_request')?['body/sme_priority']",
+                      100000001
+                    ]
+                  }
+                ]
+              },
+              "actions": {
+                "Email_department_manager": {
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_office365",
+                      "operationId": "SendEmailV2",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365"
+                    },
+                    "parameters": {
+                      "emailMessage/To": "@{outputs('Get_equipment')?['body/sme_department']?['sme_manageremail']}",
+                      "emailMessage/Subject": "FYI: @{outputs('Get_request')?['body/sme_requestnumber']} assigned to @{outputs('Get_technician')?['body/sme_name']}",
+                      "emailMessage/Body": "<b>New assignment @{outputs('Get_request')?['body/sme_requestnumber']}</b> (@{outputs('Get_request')?['body/sme_priority@OData.Community.Display.V1.FormattedValue']})<br>@{outputs('Get_request')?['body/sme_title']}<br>Location: @{outputs('Get_equipment')?['body/sme_location']?['sme_name']}<br>Due: @{formatDateTime(outputs('Get_request')?['body/sme_duedate'], 'dd MMM HH:mm')} UTC<br><a href=\"@{parameters('sme_AppUrl (sme_AppUrl)')}\">Open in the app</a>",
+                      "emailMessage/Importance": "Normal"
+                    },
+                    "authentication": "@parameters('$authentication')",
+                    "retryPolicy": {
+                      "type": "exponential",
+                      "count": 4,
+                      "interval": "PT10S",
+                      "minimumInterval": "PT5S",
+                      "maximumInterval": "PT1H"
+                    }
+                  },
+                  "runAfter": {}
+                }
+              },
+              "else": {
+                "actions": {}
+              },
+              "runAfter": {
+                "Claim_notification": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Mark_sent": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "UpdateRecord",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "sme_notifications",
+                  "recordId": "@outputs('Claim_notification')?['body/sme_notificationid']",
+                  "item/sme_status": 100000001,
+                  "item/sme_senton": "@{utcNow()}"
+                },
+                "authentication": "@parameters('$authentication')",
+                "retryPolicy": {
+                  "type": "exponential",
+                  "count": 4,
+                  "interval": "PT10S",
+                  "minimumInterval": "PT5S",
+                  "maximumInterval": "PT1H"
+                }
+              },
+              "runAfter": {
+                "Teams_to_technician": [
+                  "Succeeded"
+                ],
+                "Email_to_technician": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Mark_partly_failed": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "UpdateRecord",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "sme_notifications",
+                  "recordId": "@outputs('Claim_notification')?['body/sme_notificationid']",
+                  "item/sme_status": 100000002,
+                  "item/sme_senton": "@{utcNow()}",
+                  "item/sme_error": "Teams message failed after retries; email was sent if it shows Succeeded in this run."
+                },
+                "authentication": "@parameters('$authentication')",
+                "retryPolicy": {
+                  "type": "exponential",
+                  "count": 4,
+                  "interval": "PT10S",
+                  "minimumInterval": "PT5S",
+                  "maximumInterval": "PT1H"
+                }
+              },
+              "runAfter": {
+                "Teams_to_technician": [
+                  "Failed",
+                  "TimedOut"
+                ]
+              }
+            }
+          },
+          "runAfter": {}
+        },
+        "Catch": {
+          "type": "Scope",
+          "actions": {
+            "Failed_actions": {
+              "type": "Query",
+              "inputs": {
+                "from": "@result('Try')",
+                "where": "@equals(item()?['status'], 'Failed')"
+              },
+              "runAfter": {}
+            },
+            "Log_error": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "CreateRecord",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "sme_auditlogs",
+                  "item/sme_name": "SME-NotifyAssignment: run failed",
+                  "item/sme_eventtype": 100000004,
+                  "item/sme_severity": 100000002,
+                  "item/sme_tablename": "",
+                  "item/sme_recordid": "",
+                  "item/sme_actor": "@{workflow()?['tags']?['flowDisplayName']}",
+                  "item/sme_details": "@{string(body('Failed_actions'))}",
+                  "item/sme_flowname": "@{workflow()?['tags']?['flowDisplayName']}",
+                  "item/sme_flowrunid": "@{workflow()?['run']?['name']}",
+                  "item/sme_occurredon": "@{utcNow()}"
+                },
+                "authentication": "@parameters('$authentication')",
+                "retryPolicy": {
+                  "type": "exponential",
+                  "count": 4,
+                  "interval": "PT10S",
+                  "minimumInterval": "PT5S",
+                  "maximumInterval": "PT1H"
+                }
+              },
+              "runAfter": {
+                "Failed_actions": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Alert_team": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_teams",
+                  "operationId": "PostMessageToConversation",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_teams"
+                },
+                "parameters": {
+                  "poster": "Flow bot",
+                  "location": "Channel",
+                  "body/recipient/groupId": "@parameters('sme_TeamsGroupId (sme_TeamsGroupId)')",
+                  "body/recipient/channelId": "@parameters('sme_TeamsChannelId (sme_TeamsChannelId)')",
+                  "body/messageBody": "<b>SME-NotifyAssignment</b> failed. Run @{workflow()?['run']?['name']}. Details are in Audit Logs."
+                },
+                "authentication": "@parameters('$authentication')",
+                "retryPolicy": {
+                  "type": "exponential",
+                  "count": 4,
+                  "interval": "PT10S",
+                  "minimumInterval": "PT5S",
+                  "maximumInterval": "PT1H"
+                }
+              },
+              "runAfter": {
+                "Log_error": [
+                  "Succeeded",
+                  "Failed"
+                ]
+              }
+            },
+            "End_as_failed": {
+              "type": "Terminate",
+              "inputs": {
+                "runStatus": "Failed",
+                "runError": {
+                  "code": "SMEFlowError",
+                  "message": "SME-NotifyAssignment failed; see Audit Logs"
+                }
+              },
+              "runAfter": {
+                "Alert_team": [
+                  "Succeeded",
+                  "Failed",
+                  "Skipped"
+                ]
+              }
+            }
+          },
+          "runAfter": {
+            "Try": [
+              "Failed",
+              "TimedOut"
+            ]
+          }
+        }
+      },
+      "outputs": {}
+    },
+    "templateName": ""
+  },
+  "schemaVersion": "1.0.0.0"
+}

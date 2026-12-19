@@ -1,0 +1,11 @@
+id,sme_name,sme_code,sme_costcenter,sme_manageremail,sme_businessunitname
+0bf1f598-ba9d-5655-9c87-273516290340,Intensive Care Unit,ICU,CC-3100,icu.manager@contosohospital.example,Contoso Hospital - Intensive Care Unit
+be7b8192-69f1-5392-b6b9-6074df952831,Emergency Department,ED,CC-1100,ed.manager@contosohospital.example,Contoso Hospital - Emergency Department
+2835f055-b3a4-5a78-826a-f7badbce550a,Radiology,RAD,CC-2200,rad.manager@contosohospital.example,Contoso Hospital - Radiology
+b2f61200-575f-5858-b358-ab59fda5adf7,Cardiology,CARD,CC-3200,card.manager@contosohospital.example,Contoso Hospital - Cardiology
+4ac5f311-0deb-5c7f-92f3-e2cbda2d5107,Operating Theatres,OT,CC-4100,ot.manager@contosohospital.example,Contoso Hospital - Operating Theatres
+9dca710d-b386-5eac-b23c-61a362bc23f4,Neonatal Intensive Care,NICU,CC-5100,nicu.manager@contosohospital.example,Contoso Hospital - Neonatal Intensive Care
+86c9555b-0fdf-53c2-bd78-91092a72cb6c,Clinical Laboratory,LAB,CC-2300,lab.manager@contosohospital.example,Contoso Hospital - Clinical Laboratory
+179a5d59-c79f-5c73-8fae-0d17f158f2d6,Oncology,ONC,CC-6100,onc.manager@contosohospital.example,Contoso Hospital - Oncology
+b980248a-04d8-5ee1-9179-6619d5385170,General Medical Wards,WARD,CC-6200,ward.manager@contosohospital.example,Contoso Hospital - General Medical Wards
+19d73ae5-a754-5647-8b28-b5be586e0e2a,Central Sterile Services,CSSD,CC-7100,cssd.manager@contosohospital.example,Contoso Hospital - Central Sterile Services

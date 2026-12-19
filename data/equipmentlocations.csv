@@ -1,0 +1,31 @@
+id,sme_name,sme_locationcode,sme_building,sme_floor,sme_room,sme_department,department_code
+7305dd52-b113-53e3-8c92-894ce8a3be9e,Intensive Care Unit - Room 301,NORTH-ICU-301,North Block,3,301,0bf1f598-ba9d-5655-9c87-273516290340,ICU
+01e51360-5b7d-5b61-8987-71a572381b57,Intensive Care Unit - Room 302,NORTH-ICU-302,North Block,3,302,0bf1f598-ba9d-5655-9c87-273516290340,ICU
+d6f62940-0f32-506b-8d30-0f438f7d254f,Intensive Care Unit - Room 303,NORTH-ICU-303,North Block,3,303,0bf1f598-ba9d-5655-9c87-273516290340,ICU
+c385b651-39d5-5057-bb8b-aa2cc3a99d1c,Emergency Department - Room 001,SOUTH-ED-001,South Block,0,001,be7b8192-69f1-5392-b6b9-6074df952831,ED
+9d0bbace-1bbf-5f0e-8b39-1376266185f1,Emergency Department - Room 002,SOUTH-ED-002,South Block,0,002,be7b8192-69f1-5392-b6b9-6074df952831,ED
+3305590c-c5de-5820-9dc2-4a495087e971,Emergency Department - Room 003,SOUTH-ED-003,South Block,0,003,be7b8192-69f1-5392-b6b9-6074df952831,ED
+3364211d-0579-5d4f-b679-9ea93e0e3229,Radiology - Room 001,DIAGN-RAD-001,Diagnostic Centre,0,001,2835f055-b3a4-5a78-826a-f7badbce550a,RAD
+13f04e49-dd02-5999-a287-49f7ac3dd705,Radiology - Room 002,DIAGN-RAD-002,Diagnostic Centre,0,002,2835f055-b3a4-5a78-826a-f7badbce550a,RAD
+39a2f052-53b7-521c-bd57-07aa6a806ee2,Radiology - Room 003,DIAGN-RAD-003,Diagnostic Centre,0,003,2835f055-b3a4-5a78-826a-f7badbce550a,RAD
+3ee0a83b-1edc-5c6e-a1eb-4fd389bd115d,Cardiology - Room 201,NORTH-CARD-201,North Block,2,201,b2f61200-575f-5858-b358-ab59fda5adf7,CARD
+0ca56fcf-1fe8-5480-b1bb-0ac5dc7f13b3,Cardiology - Room 202,NORTH-CARD-202,North Block,2,202,b2f61200-575f-5858-b358-ab59fda5adf7,CARD
+ef8420ca-b987-559f-bef9-9dda31a2fd80,Cardiology - Room 203,NORTH-CARD-203,North Block,2,203,b2f61200-575f-5858-b358-ab59fda5adf7,CARD
+bd65875d-6757-525d-b44c-be0b62b784d1,Operating Theatres - Room 201,SOUTH-OT-201,South Block,2,201,4ac5f311-0deb-5c7f-92f3-e2cbda2d5107,OT
+50b24f21-047d-583e-bb21-8bbc33a63338,Operating Theatres - Room 202,SOUTH-OT-202,South Block,2,202,4ac5f311-0deb-5c7f-92f3-e2cbda2d5107,OT
+cad79d8c-cb99-5c5c-916f-694254f5f42f,Operating Theatres - Room 203,SOUTH-OT-203,South Block,2,203,4ac5f311-0deb-5c7f-92f3-e2cbda2d5107,OT
+ed0518d9-a670-5f7b-bb69-3f0a4e475129,Neonatal Intensive Care - Room 101,WOMEN-NICU-101,Women and Children,1,101,9dca710d-b386-5eac-b23c-61a362bc23f4,NICU
+5a267e8e-75bd-5947-8c77-1a04c34ada6f,Neonatal Intensive Care - Room 102,WOMEN-NICU-102,Women and Children,1,102,9dca710d-b386-5eac-b23c-61a362bc23f4,NICU
+65e3464f-2c00-55c6-b9c9-70aa885b01a7,Neonatal Intensive Care - Room 103,WOMEN-NICU-103,Women and Children,1,103,9dca710d-b386-5eac-b23c-61a362bc23f4,NICU
+8bb3e70f-2df4-5186-9bae-847f0f22d960,Clinical Laboratory - Room 101,DIAGN-LAB-101,Diagnostic Centre,1,101,86c9555b-0fdf-53c2-bd78-91092a72cb6c,LAB
+fb839d70-b354-5c12-9e5e-5f78c08fcabb,Clinical Laboratory - Room 102,DIAGN-LAB-102,Diagnostic Centre,1,102,86c9555b-0fdf-53c2-bd78-91092a72cb6c,LAB
+614f5899-f907-54f8-9ec6-b0f617c6d52e,Clinical Laboratory - Room 103,DIAGN-LAB-103,Diagnostic Centre,1,103,86c9555b-0fdf-53c2-bd78-91092a72cb6c,LAB
+cd03884b-95bc-5722-9614-a62e613525fc,Oncology - Room 201,EAST-ONC-201,East Wing,2,201,179a5d59-c79f-5c73-8fae-0d17f158f2d6,ONC
+48e0bbf1-e5a7-5216-9745-d237bc864ed5,Oncology - Room 202,EAST-ONC-202,East Wing,2,202,179a5d59-c79f-5c73-8fae-0d17f158f2d6,ONC
+58bad08d-a602-51db-964e-6de3d9e702f9,Oncology - Room 203,EAST-ONC-203,East Wing,2,203,179a5d59-c79f-5c73-8fae-0d17f158f2d6,ONC
+425f3d57-5032-544f-a028-8ceb05fa779c,General Medical Wards - Room 301,EAST-WARD-301,East Wing,3,301,b980248a-04d8-5ee1-9179-6619d5385170,WARD
+2d01b786-0e0e-5475-a9a0-1564c7e84dc7,General Medical Wards - Room 302,EAST-WARD-302,East Wing,3,302,b980248a-04d8-5ee1-9179-6619d5385170,WARD
+c3ce8677-5cce-5936-a711-2cdd3daf4d6c,General Medical Wards - Room 303,EAST-WARD-303,East Wing,3,303,b980248a-04d8-5ee1-9179-6619d5385170,WARD
+cdb90724-bfa1-5329-9fe7-abcc4b0c0664,Central Sterile Services - Room B01,SERVI-CSSD-001,Service Block,-1,B01,19d73ae5-a754-5647-8b28-b5be586e0e2a,CSSD
+7fb08ed6-23e4-5bba-ba65-eeb3c8e2e0d8,Central Sterile Services - Room B02,SERVI-CSSD-002,Service Block,-1,B02,19d73ae5-a754-5647-8b28-b5be586e0e2a,CSSD
+04a226bf-885e-53d3-b330-3866467c05e9,Central Sterile Services - Room B03,SERVI-CSSD-003,Service Block,-1,B03,19d73ae5-a754-5647-8b28-b5be586e0e2a,CSSD

@@ -1,0 +1,60 @@
+# Smart Medical Equipment Management - canvas app (Power Apps source code, pa.yaml)
+#
+# Data sources (add in Studio: Data > Add data > Dataverse):
+#   Equipment, Equipment Categories, Hospital Departments, Equipment Locations,
+#   Technicians, Maintenance Requests, Maintenance Schedules, Maintenance History,
+#   Repair Parts, Repair Costs, Approval Records, Notifications, Audit Logs, Users
+#
+# The role flags below only shape the user interface. Dataverse security roles
+# (dataverse/security-roles.yaml) are what actually allow or refuse a change.
+
+App:
+  Properties:
+    Theme: =PowerAppsTheme
+    OnStart: |-
+      =// Theme: one place for every colour and size used on the screens.
+      Set(gblTheme, {
+          Navy: ColorValue("#0F2D52"), NavyLight: ColorValue("#1C4372"),
+          Teal: ColorValue("#0E7C86"), TealLight: ColorValue("#E3F3F4"),
+          Bg: ColorValue("#F4F6F9"), Card: Color.White, Border: ColorValue("#DDE3EA"),
+          Text: ColorValue("#1B2430"), Muted: ColorValue("#5B6675"),
+          Ok: ColorValue("#1E8E3E"), Warn: ColorValue("#C77700"), Bad: ColorValue("#C62828"), Info: ColorValue("#1565C0"),
+          Font: Font.'Segoe UI', Radius: 8
+      });
+      // Who is signed in, and which solution roles they hold.
+      Set(gblMe, LookUp(Users, 'Primary Email' = User().Email));
+      ClearCollect(colMyRoles, ShowColumns(gblMe.'Security Roles (systemuserroles_association)', Name));
+      Set(gblIsAdmin, "SME Hospital Administrator" in colMyRoles.Name);
+      Set(gblIsEngineer, "SME Biomedical Engineer" in colMyRoles.Name);
+      Set(gblIsTech, "SME Maintenance Technician" in colMyRoles.Name);
+      Set(gblIsManager, "SME Department Manager" in colMyRoles.Name);
+      Set(gblRoleLabel, If(gblIsAdmin, "Hospital Administrator", gblIsEngineer, "Biomedical Engineer",
+          gblIsManager, "Department Manager", gblIsTech, "Maintenance Technician", "No solution role"));
+      Set(gblMyTech, LookUp(Technicians, Email = User().Email));
+      // Navigation, filtered by role.
+      ClearCollect(colNav,
+          {Label: "Dashboard", Icon: Icon.Home, Screen: scrDashboard, Show: true},
+          {Label: "Equipment", Icon: Icon.Waypoint, Screen: scrEquipment, Show: true},
+          {Label: "Maintenance", Icon: Icon.Settings, Screen: scrRequests, Show: true},
+          {Label: "PM Schedules", Icon: Icon.CalendarBlank, Screen: scrSchedules, Show: gblIsAdmin || gblIsEngineer || gblIsManager},
+          {Label: "Technicians", Icon: Icon.People, Screen: scrTechnicians, Show: gblIsAdmin || gblIsEngineer || gblIsTech},
+          {Label: "Approvals", Icon: Icon.CheckBadge, Screen: scrApprovals, Show: !gblIsTech || gblIsAdmin || gblIsEngineer}
+      );
+      // Open statuses, used by every "open work" filter.
+      ClearCollect(colOpenStatus, ['Request Status'.New, 'Request Status'.Assigned, 'Request Status'.'In Progress',
+          'Request Status'.'Awaiting Parts', 'Request Status'.'Awaiting Approval']);
+      If(gblRoleLabel = "No solution role",
+          Notify("Your account has no Smart Medical Equipment role. Ask the Hospital Administrator for access.", NotificationType.Error));
+    OnError: |-
+      =// Last line of defence: show a plain message and keep a trace in Audit Logs.
+      Notify("Something went wrong: " & FirstError.Message & " Please try again.", NotificationType.Error);
+      IfError(
+          Patch('Audit Logs', Defaults('Audit Logs'), {
+              Summary: Left("App error on " & App.ActiveScreen.Name & ": " & FirstError.Message, 200),
+              'Event Type': 'Audit Event'.'Flow Error', Severity: Severity.Error,
+              Actor: User().Email, 'Occurred On': Now(),
+              'Details (JSON)': JSON({screen: App.ActiveScreen.Name, kind: FirstError.Kind, source: FirstError.Source, message: FirstError.Message})
+          }),
+          false
+      )
+    StartScreen: =scrDashboard

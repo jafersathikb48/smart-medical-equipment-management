@@ -1,0 +1,724 @@
+{
+  "name": "SME-DailyWeeklyReports",
+  "description": "Daily at 18:00 (and with a weekly section on Mondays): equipment report by email and Teams.",
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "sme_DataverseConnection"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      },
+      "shared_office365": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "sme_OutlookConnection"
+        },
+        "api": {
+          "name": "shared_office365"
+        }
+      },
+      "shared_teams": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "sme_TeamsConnection"
+        },
+        "api": {
+          "name": "shared_teams"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        },
+        "sme_ReportRecipients (sme_ReportRecipients)": {
+          "defaultValue": "biomed.lead@contosohospital.example;hospital.admin@contosohospital.example",
+          "type": "String",
+          "metadata": {
+            "schemaName": "sme_ReportRecipients",
+            "description": "Semicolon-separated recipients of the daily and weekly reports"
+          }
+        },
+        "sme_TeamsGroupId (sme_TeamsGroupId)": {
+          "defaultValue": "",
+          "type": "String",
+          "metadata": {
+            "schemaName": "sme_TeamsGroupId",
+            "description": "Microsoft 365 group ID of the Biomedical Engineering team"
+          }
+        },
+        "sme_TeamsChannelId (sme_TeamsChannelId)": {
+          "defaultValue": "",
+          "type": "String",
+          "metadata": {
+            "schemaName": "sme_TeamsChannelId",
+            "description": "Channel ID for alerts"
+          }
+        }
+      },
+      "triggers": {
+        "Recurrence": {
+          "type": "Recurrence",
+          "recurrence": {
+            "frequency": "Day",
+            "interval": 1,
+            "timeZone": "India Standard Time",
+            "schedule": {
+              "hours": [
+                "18"
+              ],
+              "minutes": [
+                0
+              ]
+            }
+          }
+        }
+      },
+      "actions": {
+        "Try": {
+          "type": "Scope",
+          "actions": {
+            "Claim_notification": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "CreateRecord",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "sme_notifications",
+                  "item/sme_name": "Daily equipment report @{formatDateTime(utcNow(), 'dd MMM yyyy')}",
+                  "item/sme_dedupekey": "DAILYREPORT|all|@{formatDateTime(utcNow(), 'yyyy-MM-dd')}",
+                  "item/sme_type": 100000005,
+                  "item/sme_channel": 100000000,
+                  "item/sme_status": 100000000,
+                  "item/sme_recipient": "@{parameters('sme_ReportRecipients (sme_ReportRecipients)')}"
+                },
+                "authentication": "@parameters('$authentication')",
+                "retryPolicy": {
+                  "type": "none"
+                }
+              },
+              "runAfter": {}
+            },
+            "Stop_if_already_sent": {
+              "type": "If",
+              "expression": {
+                "or": [
+                  {
+                    "equals": [
+                      "@outputs('Claim_notification')?['statusCode']",
+                      412
+                    ]
+                  },
+                  {
+                    "equals": [
+                      "@outputs('Claim_notification')?['statusCode']",
+                      409
+                    ]
+                  },
+                  {
+                    "contains": [
+                      "@string(outputs('Claim_notification')?['body'])",
+                      "0x80060892"
+                    ]
+                  }
+                ]
+              },
+              "actions": {
+                "Already_sent_for_this_event": {
+                  "type": "Terminate",
+                  "inputs": {
+                    "runStatus": "Succeeded"
+                  },
+                  "runAfter": {}
+                }
+              },
+              "else": {
+                "actions": {
+                  "Claim_failed_for_another_reason": {
+                    "type": "Terminate",
+                    "inputs": {
+                      "runStatus": "Failed",
+                      "runError": {
+                        "code": "SMEFlowError",
+                        "message": "Could not create the notification row"
+                      }
+                    },
+                    "runAfter": {}
+                  }
+                }
+              },
+              "runAfter": {
+                "Claim_notification": [
+                  "Failed"
+                ]
+              }
+            },
+            "Equipment_by_status": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "sme_equipments",
+                  "fetchXml": "<fetch aggregate='true'><entity name='sme_equipment'><attribute name='sme_servicestatus' alias='status' groupby='true'/><attribute name='sme_equipmentid' alias='n' aggregate='count'/></entity></fetch>"
+                },
+                "authentication": "@parameters('$authentication')",
+                "retryPolicy": {
+                  "type": "exponential",
+                  "count": 4,
+                  "interval": "PT10S",
+                  "minimumInterval": "PT5S",
+                  "maximumInterval": "PT1H"
+                }
+              },
+              "runAfter": {
+                "Claim_notification": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Opened_today": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "sme_maintenancerequests",
+                  "$filter": "createdon ge @{startOfDay(utcNow())}",
+                  "$select": "sme_maintenancerequestid"
+                },
+                "authentication": "@parameters('$authentication')",
+                "retryPolicy": {
+                  "type": "exponential",
+                  "count": 4,
+                  "interval": "PT10S",
+                  "minimumInterval": "PT5S",
+                  "maximumInterval": "PT1H"
+                }
+              },
+              "runAfter": {
+                "Claim_notification": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Closed_today": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "sme_maintenancerequests",
+                  "$filter": "sme_completedon ge @{startOfDay(utcNow())}",
+                  "$select": "sme_maintenancerequestid"
+                },
+                "authentication": "@parameters('$authentication')",
+                "retryPolicy": {
+                  "type": "exponential",
+                  "count": 4,
+                  "interval": "PT10S",
+                  "minimumInterval": "PT5S",
+                  "maximumInterval": "PT1H"
+                }
+              },
+              "runAfter": {
+                "Claim_notification": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Open_critical": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "sme_maintenancerequests",
+                  "$filter": "Microsoft.Dynamics.CRM.In(PropertyName='sme_status',PropertyValues=['100000000','100000001','100000002','100000003','100000004']) and sme_priority eq 100000000",
+                  "$select": "sme_requestnumber,sme_title,sme_escalationlevel"
+                },
+                "authentication": "@parameters('$authentication')",
+                "retryPolicy": {
+                  "type": "exponential",
+                  "count": 4,
+                  "interval": "PT10S",
+                  "minimumInterval": "PT5S",
+                  "maximumInterval": "PT1H"
+                }
+              },
+              "runAfter": {
+                "Claim_notification": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Overdue_pm": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "sme_maintenanceschedules",
+                  "$filter": "sme_isactive eq true and sme_nextdue lt @{formatDateTime(utcNow(), 'yyyy-MM-dd')}",
+                  "$select": "sme_maintenancescheduleid"
+                },
+                "authentication": "@parameters('$authentication')",
+                "retryPolicy": {
+                  "type": "exponential",
+                  "count": 4,
+                  "interval": "PT10S",
+                  "minimumInterval": "PT5S",
+                  "maximumInterval": "PT1H"
+                }
+              },
+              "runAfter": {
+                "Claim_notification": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Status_table": {
+              "type": "Table",
+              "runAfter": {
+                "Equipment_by_status": [
+                  "Succeeded"
+                ]
+              },
+              "inputs": {
+                "from": "@outputs('Equipment_by_status')?['body/value']",
+                "format": "HTML",
+                "columns": [
+                  {
+                    "header": "Status",
+                    "value": "@item()?['status@OData.Community.Display.V1.FormattedValue']"
+                  },
+                  {
+                    "header": "Equipment",
+                    "value": "@item()?['n']"
+                  }
+                ]
+              }
+            },
+            "Critical_table": {
+              "type": "Table",
+              "runAfter": {
+                "Open_critical": [
+                  "Succeeded"
+                ]
+              },
+              "inputs": {
+                "from": "@outputs('Open_critical')?['body/value']",
+                "format": "HTML",
+                "columns": [
+                  {
+                    "header": "Request",
+                    "value": "@item()?['sme_requestnumber']"
+                  },
+                  {
+                    "header": "Title",
+                    "value": "@item()?['sme_title']"
+                  },
+                  {
+                    "header": "Escalation",
+                    "value": "@item()?['sme_escalationlevel']"
+                  }
+                ]
+              }
+            },
+            "Weekly_section": {
+              "type": "If",
+              "expression": {
+                "equals": [
+                  "@equals(dayOfWeek(convertFromUtc(utcNow(), 'India Standard Time')), 1)",
+                  true
+                ]
+              },
+              "actions": {
+                "Week_breakdowns": {
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps",
+                      "operationId": "ListRecords",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "sme_maintenancerequests",
+                      "$filter": "sme_requesttype eq 100000000 and createdon ge @{addDays(utcNow(), -7)}",
+                      "$select": "sme_maintenancerequestid"
+                    },
+                    "authentication": "@parameters('$authentication')",
+                    "retryPolicy": {
+                      "type": "exponential",
+                      "count": 4,
+                      "interval": "PT10S",
+                      "minimumInterval": "PT5S",
+                      "maximumInterval": "PT1H"
+                    }
+                  },
+                  "runAfter": {}
+                },
+                "Week_completed": {
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps",
+                      "operationId": "ListRecords",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "sme_maintenancerequests",
+                      "$filter": "sme_completedon ge @{addDays(utcNow(), -7)}",
+                      "$select": "sme_maintenancerequestid"
+                    },
+                    "authentication": "@parameters('$authentication')",
+                    "retryPolicy": {
+                      "type": "exponential",
+                      "count": 4,
+                      "interval": "PT10S",
+                      "minimumInterval": "PT5S",
+                      "maximumInterval": "PT1H"
+                    }
+                  },
+                  "runAfter": {}
+                },
+                "Week_cost": {
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps",
+                      "operationId": "ListRecords",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "sme_repaircosts",
+                      "fetchXml": "<fetch aggregate='true'><entity name='sme_repaircost'><attribute name='sme_amount' alias='total' aggregate='sum'/><filter><condition attribute='sme_incurredon' operator='last-x-days' value='7'/><condition attribute='sme_approvalstatus' operator='in'><value>100000002</value><value>100000000</value></condition></filter></entity></fetch>"
+                    },
+                    "authentication": "@parameters('$authentication')",
+                    "retryPolicy": {
+                      "type": "exponential",
+                      "count": 4,
+                      "interval": "PT10S",
+                      "minimumInterval": "PT5S",
+                      "maximumInterval": "PT1H"
+                    }
+                  },
+                  "runAfter": {}
+                },
+                "Weekly_html": {
+                  "type": "Compose",
+                  "inputs": "<h3>Last 7 days</h3><p>Breakdowns reported: @{length(outputs('Week_breakdowns')?['body/value'])}<br>Requests completed: @{length(outputs('Week_completed')?['body/value'])}<br>Maintenance expenditure: @{formatNumber(float(coalesce(first(outputs('Week_cost')?['body/value'])?['total'], 0)), 'N2')}</p>",
+                  "runAfter": {
+                    "Week_breakdowns": [
+                      "Succeeded"
+                    ],
+                    "Week_completed": [
+                      "Succeeded"
+                    ],
+                    "Week_cost": [
+                      "Succeeded"
+                    ]
+                  }
+                }
+              },
+              "else": {
+                "actions": {}
+              },
+              "runAfter": {
+                "Claim_notification": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Report_html": {
+              "type": "Compose",
+              "inputs": "<h2>Equipment report @{formatDateTime(convertFromUtc(utcNow(), 'India Standard Time'), 'dd MMM yyyy')}</h2><p>Requests opened today: @{length(outputs('Opened_today')?['body/value'])} \u00b7 completed today: @{length(outputs('Closed_today')?['body/value'])} \u00b7 overdue PM schedules: @{length(outputs('Overdue_pm')?['body/value'])}</p><h3>Equipment by status</h3>@{body('Status_table')}<h3>Open critical requests</h3>@{body('Critical_table')}@{if(equals(dayOfWeek(convertFromUtc(utcNow(), 'India Standard Time')), 1), outputs('Weekly_html'), '')}",
+              "runAfter": {
+                "Status_table": [
+                  "Succeeded"
+                ],
+                "Critical_table": [
+                  "Succeeded"
+                ],
+                "Opened_today": [
+                  "Succeeded"
+                ],
+                "Closed_today": [
+                  "Succeeded"
+                ],
+                "Overdue_pm": [
+                  "Succeeded"
+                ],
+                "Weekly_section": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Email_report": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_office365",
+                  "operationId": "SendEmailV2",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365"
+                },
+                "parameters": {
+                  "emailMessage/To": "@{parameters('sme_ReportRecipients (sme_ReportRecipients)')}",
+                  "emailMessage/Subject": "@{if(equals(dayOfWeek(convertFromUtc(utcNow(), 'India Standard Time')), 1), 'Weekly and daily', 'Daily')} equipment report @{formatDateTime(utcNow(), 'dd MMM yyyy')}",
+                  "emailMessage/Body": "@{outputs('Report_html')}",
+                  "emailMessage/Importance": "Normal"
+                },
+                "authentication": "@parameters('$authentication')",
+                "retryPolicy": {
+                  "type": "exponential",
+                  "count": 4,
+                  "interval": "PT10S",
+                  "minimumInterval": "PT5S",
+                  "maximumInterval": "PT1H"
+                }
+              },
+              "runAfter": {
+                "Report_html": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Post_report_to_Teams": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_teams",
+                  "operationId": "PostMessageToConversation",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_teams"
+                },
+                "parameters": {
+                  "poster": "Flow bot",
+                  "location": "Channel",
+                  "body/recipient/groupId": "@parameters('sme_TeamsGroupId (sme_TeamsGroupId)')",
+                  "body/recipient/channelId": "@parameters('sme_TeamsChannelId (sme_TeamsChannelId)')",
+                  "body/messageBody": "@{outputs('Report_html')}"
+                },
+                "authentication": "@parameters('$authentication')",
+                "retryPolicy": {
+                  "type": "exponential",
+                  "count": 4,
+                  "interval": "PT10S",
+                  "minimumInterval": "PT5S",
+                  "maximumInterval": "PT1H"
+                }
+              },
+              "runAfter": {
+                "Report_html": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Mark_sent": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "UpdateRecord",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "sme_notifications",
+                  "recordId": "@outputs('Claim_notification')?['body/sme_notificationid']",
+                  "item/sme_status": 100000001,
+                  "item/sme_senton": "@{utcNow()}"
+                },
+                "authentication": "@parameters('$authentication')",
+                "retryPolicy": {
+                  "type": "exponential",
+                  "count": 4,
+                  "interval": "PT10S",
+                  "minimumInterval": "PT5S",
+                  "maximumInterval": "PT1H"
+                }
+              },
+              "runAfter": {
+                "Email_report": [
+                  "Succeeded"
+                ],
+                "Post_report_to_Teams": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Mark_teams_failed": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "UpdateRecord",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "sme_notifications",
+                  "recordId": "@outputs('Claim_notification')?['body/sme_notificationid']",
+                  "item/sme_status": 100000002,
+                  "item/sme_senton": "@{utcNow()}",
+                  "item/sme_error": "Teams post failed after retries; email copy was sent."
+                },
+                "authentication": "@parameters('$authentication')",
+                "retryPolicy": {
+                  "type": "exponential",
+                  "count": 4,
+                  "interval": "PT10S",
+                  "minimumInterval": "PT5S",
+                  "maximumInterval": "PT1H"
+                }
+              },
+              "runAfter": {
+                "Post_report_to_Teams": [
+                  "Failed",
+                  "TimedOut"
+                ],
+                "Email_report": [
+                  "Succeeded"
+                ]
+              }
+            }
+          },
+          "runAfter": {}
+        },
+        "Catch": {
+          "type": "Scope",
+          "actions": {
+            "Failed_actions": {
+              "type": "Query",
+              "inputs": {
+                "from": "@result('Try')",
+                "where": "@equals(item()?['status'], 'Failed')"
+              },
+              "runAfter": {}
+            },
+            "Log_error": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "CreateRecord",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "sme_auditlogs",
+                  "item/sme_name": "SME-DailyWeeklyReports: run failed",
+                  "item/sme_eventtype": 100000004,
+                  "item/sme_severity": 100000002,
+                  "item/sme_tablename": "",
+                  "item/sme_recordid": "",
+                  "item/sme_actor": "@{workflow()?['tags']?['flowDisplayName']}",
+                  "item/sme_details": "@{string(body('Failed_actions'))}",
+                  "item/sme_flowname": "@{workflow()?['tags']?['flowDisplayName']}",
+                  "item/sme_flowrunid": "@{workflow()?['run']?['name']}",
+                  "item/sme_occurredon": "@{utcNow()}"
+                },
+                "authentication": "@parameters('$authentication')",
+                "retryPolicy": {
+                  "type": "exponential",
+                  "count": 4,
+                  "interval": "PT10S",
+                  "minimumInterval": "PT5S",
+                  "maximumInterval": "PT1H"
+                }
+              },
+              "runAfter": {
+                "Failed_actions": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Alert_team": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_teams",
+                  "operationId": "PostMessageToConversation",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_teams"
+                },
+                "parameters": {
+                  "poster": "Flow bot",
+                  "location": "Channel",
+                  "body/recipient/groupId": "@parameters('sme_TeamsGroupId (sme_TeamsGroupId)')",
+                  "body/recipient/channelId": "@parameters('sme_TeamsChannelId (sme_TeamsChannelId)')",
+                  "body/messageBody": "<b>SME-DailyWeeklyReports</b> failed. Run @{workflow()?['run']?['name']}. Details are in Audit Logs."
+                },
+                "authentication": "@parameters('$authentication')",
+                "retryPolicy": {
+                  "type": "exponential",
+                  "count": 4,
+                  "interval": "PT10S",
+                  "minimumInterval": "PT5S",
+                  "maximumInterval": "PT1H"
+                }
+              },
+              "runAfter": {
+                "Log_error": [
+                  "Succeeded",
+                  "Failed"
+                ]
+              }
+            },
+            "End_as_failed": {
+              "type": "Terminate",
+              "inputs": {
+                "runStatus": "Failed",
+                "runError": {
+                  "code": "SMEFlowError",
+                  "message": "SME-DailyWeeklyReports failed; see Audit Logs"
+                }
+              },
+              "runAfter": {
+                "Alert_team": [
+                  "Succeeded",
+                  "Failed",
+                  "Skipped"
+                ]
+              }
+            }
+          },
+          "runAfter": {
+            "Try": [
+              "Failed",
+              "TimedOut"
+            ]
+          }
+        }
+      },
+      "outputs": {}
+    },
+    "templateName": ""
+  },
+  "schemaVersion": "1.0.0.0"
+}

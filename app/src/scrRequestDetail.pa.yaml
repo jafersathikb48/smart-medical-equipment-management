@@ -1,0 +1,436 @@
+Screens:
+  scrRequestDetail:
+    Properties:
+      Fill: =gblTheme.Bg
+      OnVisible: |-
+        =// Always work on the latest row: a flow may have assigned or escalated it meanwhile.
+        UpdateContext({ctxR: LookUp('Maintenance Requests', 'Maintenance Request' = ctxRequest.'Maintenance Request')});
+        UpdateContext({
+            ctxMine: !IsBlank(gblMyTech) && ctxR.'Assigned Technician'.Technician = gblMyTech.Technician,
+            ctxLead: gblIsAdmin || gblIsEngineer
+        })
+    Children:
+      - conRoot_Det:
+          Control: GroupContainer@1.3.0
+          Variant: AutoLayout
+          Properties:
+            Width: =Parent.Width
+            Height: =Parent.Height
+            LayoutDirection: =LayoutDirection.Horizontal
+          Children:
+            - conNav_Det:
+                Control: GroupContainer@1.3.0
+                Variant: AutoLayout
+                Properties:
+                  Fill: =gblTheme.Navy
+                  Width: =If(App.Width < 900, 64, 220)
+                  FillPortions: =0
+                  LayoutDirection: =LayoutDirection.Vertical
+                  AlignInContainer: =AlignInContainer.Stretch
+                Children:
+                  - lblBrand_Det:
+                      Control: Label@2.5.1
+                      Properties:
+                        Text: =If(App.Width < 900, "SME", "Smart Medical Equipment")
+                        Color: =Color.White
+                        FontWeight: =FontWeight.Semibold
+                        Size: =13
+                        Height: =64
+                        PaddingLeft: =16
+                  - galNav_Det:
+                      Control: Gallery@2.15.0
+                      Variant: BrowseLayout_Vertical_OneTextVariant_ver5.0
+                      Properties:
+                        Items: =Filter(colNav, Show)
+                        FillPortions: =1
+                        TemplateSize: =48
+                        TemplatePadding: =0
+                        ShowScrollbar: =false
+                        TemplateFill: =If(ThisItem.Label = "Maintenance", gblTheme.NavyLight, Color.Transparent)
+                        OnSelect: =Navigate(ThisItem.Screen, ScreenTransition.None)
+                      Children:
+                        - icoNav_Det:
+                            Control: Classic/Icon@2.5.0
+                            Properties:
+                              Icon: =ThisItem.Icon
+                              Color: =Color.White
+                              X: =20
+                              Y: =14
+                              Width: =20
+                              Height: =20
+                              OnSelect: =Select(Parent)
+                        - lblNav_Det:
+                            Control: Label@2.5.1
+                            Properties:
+                              Text: =ThisItem.Label
+                              Visible: =App.Width >= 900
+                              Color: =Color.White
+                              X: =52
+                              Width: =Parent.TemplateWidth - 60
+                              Height: =Parent.TemplateHeight
+                              OnSelect: =Select(Parent)
+                  - lblUser_Det:
+                      Control: Label@2.5.1
+                      Properties:
+                        Text: =User().FullName & Char(10) & gblRoleLabel
+                        Visible: =App.Width >= 900
+                        Color: =ColorValue("#B8C7DA")
+                        Size: =10
+                        Height: =60
+                        PaddingLeft: =16
+            - conMain_Det:
+                Control: GroupContainer@1.3.0
+                Variant: AutoLayout
+                Properties:
+                  FillPortions: =1
+                  LayoutDirection: =LayoutDirection.Vertical
+                  PaddingTop: =20
+                  PaddingLeft: =24
+                  PaddingRight: =24
+                  PaddingBottom: =20
+                  LayoutGap: =12
+                  LayoutOverflowY: =LayoutOverflow.Scroll
+                Children:
+                  - conHead_Det:
+                      Control: GroupContainer@1.3.0
+                      Variant: AutoLayout
+                      Properties:
+                        Height: =44
+                        LayoutDirection: =LayoutDirection.Horizontal
+                        LayoutAlignItems: =LayoutAlignItems.Center
+                        LayoutGap: =10
+                      Children:
+                        - icoBack_Det:
+                            Control: Classic/Icon@2.5.0
+                            Properties:
+                              Icon: =Icon.ChevronLeft
+                              Color: =gblTheme.Text
+                              Width: =32
+                              Height: =32
+                              OnSelect: =Back()
+                        - lblTitle_Det:
+                            Control: Label@2.5.1
+                            Properties:
+                              Text: =ctxR.'Request Number' & "  ·  " & ctxR.Title
+                              Size: =18
+                              FontWeight: =FontWeight.Semibold
+                              Color: =gblTheme.Text
+                              FillPortions: =1
+                        - lblStatus_Det:
+                            Control: Label@2.5.1
+                            Properties:
+                              Text: =ctxR.Status
+                              Align: =Align.Center
+                              Color: =gblTheme.Navy
+                              Fill: =gblTheme.TealLight
+                              Width: =150
+                              Height: =30
+                              BorderRadius: =15
+                  - lblFacts_Det:
+                      Control: Label@2.5.1
+                      Properties:
+                        Text: |-
+                          =ctxR.Equipment.'Display Name' & " (" & ctxR.Equipment.'Equipment ID' & ") · " & ctxR.Equipment.Department.Name & Char(10) &
+                          ctxR.'Request Type' & " · " & ctxR.Priority & " priority · reported " & Text(ctxR.'Reported On', "dd mmm yyyy hh:mm") &
+                          " · due " & Text(ctxR.'Due Date', "dd mmm yyyy hh:mm") & If(ctxR.'Escalation Level' > 0, " · escalation level " & ctxR.'Escalation Level', "") & Char(10) &
+                          "Technician: " & Coalesce(ctxR.'Assigned Technician'.'Full Name', "not assigned yet") & If(IsBlank(ctxR.'Assignment Note'), "", " (" & ctxR.'Assignment Note' & ")") & Char(10) & Char(10) &
+                          ctxR.'Fault Description'
+                        Color: =gblTheme.Text
+                        Fill: =gblTheme.Card
+                        BorderColor: =gblTheme.Border
+                        BorderThickness: =1
+                        PaddingLeft: =16
+                        PaddingTop: =12
+                        PaddingBottom: =12
+                        AutoHeight: =true
+                  # Technician actions: only on the technician's own request (Dataverse also enforces Write at User depth).
+                  - conActions_Det:
+                      Control: GroupContainer@1.3.0
+                      Variant: AutoLayout
+                      Properties:
+                        Height: =44
+                        LayoutDirection: =LayoutDirection.Horizontal
+                        LayoutGap: =8
+                        LayoutWrap: =true
+                      Children:
+                        - btnStart_Det:
+                            Control: Classic/Button@2.2.0
+                            Properties:
+                              Text: ="Start work"
+                              Visible: =(ctxMine || ctxLead) && ctxR.Status = 'Request Status'.Assigned
+                              Fill: =gblTheme.Teal
+                              Color: =Color.White
+                              Width: =130
+                              OnSelect: |-
+                                =IfError(
+                                    UpdateContext({ctxR: Patch('Maintenance Requests', ctxR, {Status: 'Request Status'.'In Progress', 'Started On': Now()})}),
+                                    Notify("Could not start: " & FirstError.Message, NotificationType.Error),
+                                    Notify("Work started.", NotificationType.Success))
+                        - btnParts_Det:
+                            Control: Classic/Button@2.2.0
+                            Properties:
+                              Text: ="Awaiting parts"
+                              Visible: =(ctxMine || ctxLead) && ctxR.Status = 'Request Status'.'In Progress'
+                              Width: =140
+                              OnSelect: |-
+                                =UpdateContext({ctxR: Patch('Maintenance Requests', ctxR, {Status: 'Request Status'.'Awaiting Parts'})})
+                        - btnResume_Det:
+                            Control: Classic/Button@2.2.0
+                            Properties:
+                              Text: ="Resume work"
+                              Visible: =(ctxMine || ctxLead) && ctxR.Status = 'Request Status'.'Awaiting Parts'
+                              Width: =140
+                              OnSelect: |-
+                                =UpdateContext({ctxR: Patch('Maintenance Requests', ctxR, {Status: 'Request Status'.'In Progress'})})
+                        - btnVerify_Det:
+                            Control: Classic/Button@2.2.0
+                            Properties:
+                              Text: ="Verify and return to service"
+                              Visible: =ctxLead && ctxR.Status = 'Request Status'.Completed
+                              Fill: =gblTheme.Ok
+                              Color: =Color.White
+                              Width: =230
+                              OnSelect: |-
+                                =IfError(
+                                    UpdateContext({ctxR: Patch('Maintenance Requests', ctxR, {Status: 'Request Status'.Verified, 'Verified On': Now(), 'Verified By': gblMe})}),
+                                    Notify("Could not verify: " & FirstError.Message, NotificationType.Error),
+                                    Notify("Verified. Equipment status is updated by the completion flow.", NotificationType.Success))
+                        - btnReopen_Det:
+                            Control: Classic/Button@2.2.0
+                            Properties:
+                              Text: ="Send back to technician"
+                              Visible: =ctxLead && ctxR.Status = 'Request Status'.Completed
+                              Width: =200
+                              OnSelect: |-
+                                =UpdateContext({ctxR: Patch('Maintenance Requests', ctxR, {Status: 'Request Status'.'In Progress', 'Progress Notes': ctxR.'Progress Notes' & Char(10) & Text(Now(), "dd mmm hh:mm") & " " & User().FullName & ": sent back after verification check."})})
+                        - btnCancel_Det:
+                            Control: Classic/Button@2.2.0
+                            Properties:
+                              Text: ="Cancel request"
+                              Visible: =ctxLead && ctxR.Status in ['Request Status'.New, 'Request Status'.Assigned, 'Request Status'.'Awaiting Approval']
+                              Color: =gblTheme.Bad
+                              Fill: =Color.White
+                              BorderColor: =gblTheme.Bad
+                              Width: =150
+                              OnSelect: |-
+                                =UpdateContext({ctxR: Patch('Maintenance Requests', ctxR, {Status: 'Request Status'.Cancelled})})
+                  # Reassignment by a lead overrides the automatic choice; SME-NotifyAssignment tells the new technician.
+                  - conReassign_Det:
+                      Control: GroupContainer@1.3.0
+                      Variant: AutoLayout
+                      Properties:
+                        Visible: =ctxLead && ctxR.Status in colOpenStatus
+                        Height: =44
+                        LayoutDirection: =LayoutDirection.Horizontal
+                        LayoutGap: =8
+                      Children:
+                        - cmbTech_Det:
+                            Control: Classic/ComboBox@2.4.0
+                            Properties:
+                              Items: =SortByColumns(Filter(Technicians, Active), "sme_openassignments", SortOrder.Ascending)
+                              DisplayFields: =["sme_name"]
+                              SearchFields: =["sme_name"]
+                              SelectMultiple: =false
+                              InputTextPlaceholder: ="Reassign to technician"
+                              Width: =320
+                        - btnReassign_Det:
+                            Control: Classic/Button@2.2.0
+                            Properties:
+                              Text: ="Reassign"
+                              Width: =120
+                              DisplayMode: =If(IsBlank(cmbTech_Det.Selected), DisplayMode.Disabled, DisplayMode.Edit)
+                              OnSelect: |-
+                                =IfError(
+                                    UpdateContext({ctxR: Patch('Maintenance Requests', ctxR, {'Assigned Technician': cmbTech_Det.Selected, 'Assigned On': Now(),
+                                        Status: If(ctxR.Status = 'Request Status'.New, 'Request Status'.Assigned, ctxR.Status),
+                                        'Assignment Note': "Reassigned by " & User().FullName})}),
+                                    Notify("Could not reassign: " & FirstError.Message, NotificationType.Error),
+                                    Notify("Reassigned to " & cmbTech_Det.Selected.'Full Name' & ".", NotificationType.Success))
+                  # Progress, parts and costs.
+                  - conWork_Det:
+                      Control: GroupContainer@1.3.0
+                      Variant: AutoLayout
+                      Properties:
+                        Visible: =(ctxMine || ctxLead) && ctxR.Status in ['Request Status'.'In Progress', 'Request Status'.'Awaiting Parts', 'Request Status'.'Awaiting Approval']
+                        Fill: =gblTheme.Card
+                        BorderColor: =gblTheme.Border
+                        BorderThickness: =1
+                        LayoutDirection: =LayoutDirection.Horizontal
+                        LayoutWrap: =true
+                        LayoutGap: =12
+                        PaddingTop: =12
+                        PaddingLeft: =12
+                        PaddingRight: =12
+                        PaddingBottom: =12
+                        AutoHeight: =true
+                      Children:
+                        - txtNote_Det:
+                            Control: Classic/TextInput@2.3.2
+                            Properties:
+                              HintText: ="Progress note"
+                              Default: =""
+                              Width: =520
+                        - btnNote_Det:
+                            Control: Classic/Button@2.2.0
+                            Properties:
+                              Text: ="Add note"
+                              Width: =110
+                              DisplayMode: =If(Len(Trim(txtNote_Det.Text)) < 3, DisplayMode.Disabled, DisplayMode.Edit)
+                              OnSelect: |-
+                                =UpdateContext({ctxR: Patch('Maintenance Requests', ctxR, {'Progress Notes':
+                                    Trim(ctxR.'Progress Notes' & Char(10) & Text(Now(), "dd mmm hh:mm") & " " & User().FullName & ": " & Trim(txtNote_Det.Text))})});
+                                Reset(txtNote_Det)
+                        - txtPart_Det:
+                            Control: Classic/TextInput@2.3.2
+                            Properties:
+                              HintText: ="Part name"
+                              Default: =""
+                              Width: =200
+                        - txtPartNo_Det:
+                            Control: Classic/TextInput@2.3.2
+                            Properties:
+                              HintText: ="Part number"
+                              Default: =""
+                              Width: =130
+                        - txtQty_Det:
+                            Control: Classic/TextInput@2.3.2
+                            Properties:
+                              HintText: ="Qty"
+                              Default: ="1"
+                              Format: =TextFormat.Number
+                              Width: =60
+                        - txtUnit_Det:
+                            Control: Classic/TextInput@2.3.2
+                            Properties:
+                              HintText: ="Unit cost"
+                              Default: =""
+                              Format: =TextFormat.Number
+                              Width: =110
+                        - btnPart_Det:
+                            Control: Classic/Button@2.2.0
+                            Properties:
+                              Text: ="Add part"
+                              Width: =110
+                              OnSelect: |-
+                                =If(IsBlank(Trim(txtPart_Det.Text)) || IsBlank(Trim(txtPartNo_Det.Text)) || !(Value(txtQty_Det.Text) >= 1 && Value(txtQty_Det.Text) <= 999) || IsBlank(txtUnit_Det.Text) || Value(txtUnit_Det.Text) < 0,
+                                    Notify("Enter part name, part number, a quantity from 1 to 999 and a unit cost of 0 or more.", NotificationType.Warning),
+                                    IfError(
+                                        Patch('Repair Parts', Defaults('Repair Parts'), {'Part Name': Trim(txtPart_Det.Text), 'Part Number': Upper(Trim(txtPartNo_Det.Text)),
+                                            Quantity: Value(txtQty_Det.Text), 'Unit Cost': Value(txtUnit_Det.Text), Supplier: ctxR.Equipment.Manufacturer, 'Maintenance Request': ctxR});
+                                        // Parts also become one cost line, which is what the approval threshold looks at.
+                                        Patch('Repair Costs', Defaults('Repair Costs'), {Description: "Parts: " & Trim(txtPart_Det.Text) & " x" & txtQty_Det.Text,
+                                            'Cost Type': 'Cost Type'.Parts, Amount: Value(txtQty_Det.Text) * Value(txtUnit_Det.Text), 'Incurred On': Today(),
+                                            'Approval Status': 'Cost Approval Status'.'Not Required', 'Maintenance Request': ctxR}),
+                                        Notify("Could not add the part: " & FirstError.Message, NotificationType.Error),
+                                        Notify("Part added. Costs over the approval limit go to the department manager automatically.", NotificationType.Success);
+                                        Reset(txtPart_Det); Reset(txtPartNo_Det); Reset(txtQty_Det); Reset(txtUnit_Det)))
+                        - ddCostType_Det:
+                            Control: Classic/DropDown@2.3.1
+                            Properties:
+                              Items: =Filter(Choices('Cost Type'), Value <> 'Cost Type'.Parts)
+                              Width: =160
+                        - txtCost_Det:
+                            Control: Classic/TextInput@2.3.2
+                            Properties:
+                              HintText: ="Amount"
+                              Default: =""
+                              Format: =TextFormat.Number
+                              Width: =120
+                        - txtCostDesc_Det:
+                            Control: Classic/TextInput@2.3.2
+                            Properties:
+                              HintText: ="Cost description"
+                              Default: =""
+                              Width: =260
+                        - btnCost_Det:
+                            Control: Classic/Button@2.2.0
+                            Properties:
+                              Text: ="Add cost"
+                              Width: =110
+                              OnSelect: |-
+                                =If(IsBlank(txtCost_Det.Text) || Value(txtCost_Det.Text) <= 0 || Len(Trim(txtCostDesc_Det.Text)) < 3,
+                                    Notify("Enter an amount above 0 and a short description.", NotificationType.Warning),
+                                    IfError(
+                                        Patch('Repair Costs', Defaults('Repair Costs'), {Description: Trim(txtCostDesc_Det.Text), 'Cost Type': ddCostType_Det.Selected.Value,
+                                            Amount: Value(txtCost_Det.Text), 'Incurred On': Today(), 'Approval Status': 'Cost Approval Status'.'Not Required', 'Maintenance Request': ctxR}),
+                                        Notify("Could not add the cost: " & FirstError.Message, NotificationType.Error),
+                                        Notify("Cost added.", NotificationType.Success); Reset(txtCost_Det); Reset(txtCostDesc_Det)))
+                  # Completion: resolution and root cause are required (also enforced by business rules).
+                  - conComplete_Det:
+                      Control: GroupContainer@1.3.0
+                      Variant: AutoLayout
+                      Properties:
+                        Visible: =(ctxMine || ctxLead) && ctxR.Status = 'Request Status'.'In Progress'
+                        Fill: =gblTheme.Card
+                        BorderColor: =gblTheme.Border
+                        BorderThickness: =1
+                        LayoutDirection: =LayoutDirection.Horizontal
+                        LayoutWrap: =true
+                        LayoutGap: =12
+                        PaddingTop: =12
+                        PaddingLeft: =12
+                        PaddingRight: =12
+                        PaddingBottom: =12
+                        AutoHeight: =true
+                      Children:
+                        - txtResolution_Det:
+                            Control: Classic/TextInput@2.3.2
+                            Properties:
+                              HintText: |-
+                                ="Resolution: what was done and which checks passed *"
+                              Mode: =TextMode.MultiLine
+                              Default: =""
+                              Width: =520
+                              Height: =80
+                        - ddRoot_Det:
+                            Control: Classic/DropDown@2.3.1
+                            Properties:
+                              Items: =Choices('Root Cause')
+                              Visible: =ctxR.'Request Type' = 'Request Type'.Breakdown
+                              Width: =200
+                        - btnComplete_Det:
+                            Control: Classic/Button@2.2.0
+                            Properties:
+                              Text: ="Mark completed"
+                              Fill: =gblTheme.Ok
+                              Color: =Color.White
+                              Width: =160
+                              OnSelect: |-
+                                =If(Len(Trim(txtResolution_Det.Text)) < 15,
+                                    Notify("Describe the resolution in at least 15 characters.", NotificationType.Warning),
+                                    IfError(
+                                        UpdateContext({ctxR: Patch('Maintenance Requests', ctxR, {Status: 'Request Status'.Completed, 'Completed On': Now(),
+                                            'Resolution Notes': Trim(txtResolution_Det.Text),
+                                            'Root Cause': If(ctxR.'Request Type' = 'Request Type'.Breakdown, ddRoot_Det.Selected.Value, Blank()),
+                                            'Downtime (hours)': Round(DateDiff(ctxR.'Reported On', Now(), TimeUnit.Minutes) / 60, 2)})}),
+                                        Notify("Could not complete: " & FirstError.Message, NotificationType.Error),
+                                        Notify("Completed. A biomedical engineer will verify it.", NotificationType.Success)))
+                  - lblNotes_Det:
+                      Control: Label@2.5.1
+                      Properties:
+                        Text: ="Progress" & Char(10) & Coalesce(ctxR.'Progress Notes', "No notes yet.") & If(IsBlank(ctxR.'Resolution Notes'), "", Char(10) & Char(10) & "Resolution" & Char(10) & ctxR.'Resolution Notes')
+                        Color: =gblTheme.Text
+                        AutoHeight: =true
+                  - galCosts_Det:
+                      Control: Gallery@2.15.0
+                      Variant: BrowseLayout_Vertical_TwoTextOneImageVariant_ver5.0
+                      Properties:
+                        Items: =Filter('Repair Costs', 'Maintenance Request'.'Maintenance Request' = ctxR.'Maintenance Request')
+                        Height: =Min(6, CountRows(Self.AllItems)) * 40 + 2
+                        TemplateSize: =40
+                        Fill: =gblTheme.Card
+                      Children:
+                        - lblCost_Det:
+                            Control: Label@2.5.1
+                            Properties:
+                              Text: =ThisItem.'Cost Type' & " · " & ThisItem.Description & " · " & Text(ThisItem.Amount, "#,##0.00") & " · " & ThisItem.'Approval Status'
+                              Color: =If(ThisItem.'Approval Status' = 'Cost Approval Status'.Rejected, gblTheme.Bad, gblTheme.Text)
+                              X: =12
+                              Width: =Parent.TemplateWidth - 24
+                              Height: =40
+                  - lblTotal_Det:
+                      Control: Label@2.5.1
+                      Properties:
+                        Text: ="Total cost " & Text(Sum(galCosts_Det.AllItems, Amount), "#,##0.00")
+                        FontWeight: =FontWeight.Semibold
+                        Height: =28

@@ -1,0 +1,242 @@
+Screens:
+  scrSchedules:
+    Properties:
+      Fill: =gblTheme.Bg
+    Children:
+      - conRoot_Sch:
+          Control: GroupContainer@1.3.0
+          Variant: AutoLayout
+          Properties:
+            Width: =Parent.Width
+            Height: =Parent.Height
+            LayoutDirection: =LayoutDirection.Horizontal
+          Children:
+            - conNav_Sch:
+                Control: GroupContainer@1.3.0
+                Variant: AutoLayout
+                Properties:
+                  Fill: =gblTheme.Navy
+                  Width: =If(App.Width < 900, 64, 220)
+                  FillPortions: =0
+                  LayoutDirection: =LayoutDirection.Vertical
+                  AlignInContainer: =AlignInContainer.Stretch
+                Children:
+                  - lblBrand_Sch:
+                      Control: Label@2.5.1
+                      Properties:
+                        Text: =If(App.Width < 900, "SME", "Smart Medical Equipment")
+                        Color: =Color.White
+                        FontWeight: =FontWeight.Semibold
+                        Size: =13
+                        Height: =64
+                        PaddingLeft: =16
+                  - galNav_Sch:
+                      Control: Gallery@2.15.0
+                      Variant: BrowseLayout_Vertical_OneTextVariant_ver5.0
+                      Properties:
+                        Items: =Filter(colNav, Show)
+                        FillPortions: =1
+                        TemplateSize: =48
+                        TemplatePadding: =0
+                        ShowScrollbar: =false
+                        TemplateFill: =If(ThisItem.Label = "PM Schedules", gblTheme.NavyLight, Color.Transparent)
+                        OnSelect: =Navigate(ThisItem.Screen, ScreenTransition.None)
+                      Children:
+                        - icoNav_Sch:
+                            Control: Classic/Icon@2.5.0
+                            Properties:
+                              Icon: =ThisItem.Icon
+                              Color: =Color.White
+                              X: =20
+                              Y: =14
+                              Width: =20
+                              Height: =20
+                              OnSelect: =Select(Parent)
+                        - lblNav_Sch:
+                            Control: Label@2.5.1
+                            Properties:
+                              Text: =ThisItem.Label
+                              Visible: =App.Width >= 900
+                              Color: =Color.White
+                              X: =52
+                              Width: =Parent.TemplateWidth - 60
+                              Height: =Parent.TemplateHeight
+                              OnSelect: =Select(Parent)
+                  - lblUser_Sch:
+                      Control: Label@2.5.1
+                      Properties:
+                        Text: =User().FullName & Char(10) & gblRoleLabel
+                        Visible: =App.Width >= 900
+                        Color: =ColorValue("#B8C7DA")
+                        Size: =10
+                        Height: =60
+                        PaddingLeft: =16
+            - conMain_Sch:
+                Control: GroupContainer@1.3.0
+                Variant: AutoLayout
+                Properties:
+                  FillPortions: =1
+                  LayoutDirection: =LayoutDirection.Vertical
+                  PaddingTop: =20
+                  PaddingLeft: =24
+                  PaddingRight: =24
+                  PaddingBottom: =20
+                  LayoutGap: =12
+                Children:
+                  - lblTitle_Sch:
+                      Control: Label@2.5.1
+                      Properties:
+                        Text: ="Preventive maintenance schedules"
+                        Size: =20
+                        FontWeight: =FontWeight.Semibold
+                        Color: =gblTheme.Text
+                        Height: =40
+                  - conFilter_Sch:
+                      Control: GroupContainer@1.3.0
+                      Variant: AutoLayout
+                      Properties:
+                        Height: =40
+                        LayoutDirection: =LayoutDirection.Horizontal
+                        LayoutGap: =10
+                      Children:
+                        - ddWindow_Sch:
+                            Control: Classic/DropDown@2.3.1
+                            Properties:
+                              Items: =["Overdue", "Due in 14 days", "Due in 30 days", "All active"]
+                              Default: ="Due in 14 days"
+                              Width: =200
+                        - lblLegend_Sch:
+                            Control: Label@2.5.1
+                            Properties:
+                              Text: ="Reminders go out automatically before the due date (flow SME-PMReminders)."
+                              Color: =gblTheme.Muted
+                              Size: =10
+                              FillPortions: =1
+                  # New schedule (biomedical engineers and administrators).
+                  - conNew_Sch:
+                      Control: GroupContainer@1.3.0
+                      Variant: AutoLayout
+                      Properties:
+                        Visible: =gblIsAdmin || gblIsEngineer
+                        Fill: =gblTheme.Card
+                        BorderColor: =gblTheme.Border
+                        BorderThickness: =1
+                        LayoutDirection: =LayoutDirection.Horizontal
+                        LayoutWrap: =true
+                        LayoutGap: =10
+                        PaddingTop: =10
+                        PaddingLeft: =10
+                        PaddingRight: =10
+                        PaddingBottom: =10
+                        AutoHeight: =true
+                      Children:
+                        - cmbEquip_Sch:
+                            Control: Classic/ComboBox@2.4.0
+                            Properties:
+                              Items: =Filter(Equipment, 'Service Status' <> 'Service Status'.Retired)
+                              DisplayFields: =["sme_name", "sme_assettag"]
+                              SearchFields: =["sme_name", "sme_assettag"]
+                              SelectMultiple: =false
+                              InputTextPlaceholder: ="Equipment without a schedule"
+                              Width: =320
+                        - txtFreq_Sch:
+                            Control: Classic/TextInput@2.3.2
+                            Properties:
+                              Default: =Text(Coalesce(cmbEquip_Sch.Selected.Category.'PM Interval (days)', 180))
+                              Format: =TextFormat.Number
+                              HintText: ="Every n days"
+                              Width: =110
+                        - dpNext_Sch:
+                            Control: Classic/DatePicker@2.6.0
+                            Properties:
+                              DefaultDate: =DateAdd(Today(), 30, TimeUnit.Days)
+                              Width: =160
+                        - btnCreate_Sch:
+                            Control: Classic/Button@2.2.0
+                            Properties:
+                              Text: ="Create schedule"
+                              Fill: =gblTheme.Teal
+                              Color: =Color.White
+                              Width: =160
+                              OnSelect: |-
+                                =If(IsBlank(cmbEquip_Sch.Selected), Notify("Choose the equipment.", NotificationType.Warning),
+                                    !(Value(txtFreq_Sch.Text) >= 7 && Value(txtFreq_Sch.Text) <= 730), Notify("Frequency must be 7 to 730 days.", NotificationType.Warning),
+                                    dpNext_Sch.SelectedDate < Today(), Notify("The first due date cannot be in the past.", NotificationType.Warning),
+                                    // One schedule per device (alternate key sme_ak_schedule_equipment).
+                                    !IsBlank(LookUp('Maintenance Schedules', Equipment.Equipment = cmbEquip_Sch.Selected.Equipment)),
+                                        Notify(cmbEquip_Sch.Selected.'Display Name' & " already has a schedule. Edit that one instead.", NotificationType.Warning),
+                                    IfError(
+                                        Patch('Maintenance Schedules', Defaults('Maintenance Schedules'), {Name: "PM - " & cmbEquip_Sch.Selected.'Display Name',
+                                            Equipment: cmbEquip_Sch.Selected, 'Frequency (days)': Value(txtFreq_Sch.Text), 'Next Due': dpNext_Sch.SelectedDate,
+                                            'Reminder Days Before': If(Value(txtFreq_Sch.Text) >= 180, 14, 7), Active: true,
+                                            'Task List': "Visual inspection; electrical safety test; performance verification against manufacturer checklist; clean and label."});
+                                        Patch(Equipment, cmbEquip_Sch.Selected, {'Next PM Due': dpNext_Sch.SelectedDate}),
+                                        Notify("Could not create the schedule: " & FirstError.Message, NotificationType.Error),
+                                        Notify("Schedule created.", NotificationType.Success); Reset(cmbEquip_Sch)))
+                  - galSch_Sch:
+                      Control: Gallery@2.15.0
+                      Variant: BrowseLayout_Vertical_TwoTextOneImageVariant_ver5.0
+                      Properties:
+                        Items: |-
+                          =SortByColumns(Filter('Maintenance Schedules', Active &&
+                              Switch(ddWindow_Sch.Selected.Value,
+                                  "Overdue", 'Next Due' < Today(),
+                                  "Due in 14 days", 'Next Due' <= DateAdd(Today(), 14, TimeUnit.Days),
+                                  "Due in 30 days", 'Next Due' <= DateAdd(Today(), 30, TimeUnit.Days),
+                                  true)),
+                              "sme_nextdue", SortOrder.Ascending)
+                        FillPortions: =1
+                        TemplateSize: =58
+                        Fill: =gblTheme.Card
+                        BorderColor: =gblTheme.Border
+                        BorderThickness: =1
+                      Children:
+                        - lblSchName_Sch:
+                            Control: Label@2.5.1
+                            Properties:
+                              Text: =ThisItem.Equipment.'Display Name' & "  ·  " & ThisItem.Equipment.'Equipment ID'
+                              FontWeight: =FontWeight.Semibold
+                              Color: =gblTheme.Text
+                              X: =16
+                              Y: =6
+                              Width: =Parent.TemplateWidth * 0.5
+                        - lblSchInfo_Sch:
+                            Control: Label@2.5.1
+                            Properties:
+                              Text: ="Every " & ThisItem.'Frequency (days)' & " days · last " & Coalesce(Text(ThisItem.'Last Performed', "dd mmm yyyy"), "never") & " · reminder " & ThisItem.'Reminder Days Before' & " days before"
+                              Color: =gblTheme.Muted
+                              Size: =10
+                              X: =16
+                              Y: =30
+                              Width: =Parent.TemplateWidth * 0.5
+                        - lblSchDue_Sch:
+                            Control: Label@2.5.1
+                            Properties:
+                              Text: =If(ThisItem.'Next Due' < Today(), "Overdue " & DateDiff(ThisItem.'Next Due', Today()) & " d", "Due " & Text(ThisItem.'Next Due', "dd mmm yyyy"))
+                              Color: =If(ThisItem.'Next Due' < Today(), gblTheme.Bad, gblTheme.Text)
+                              FontWeight: =FontWeight.Semibold
+                              X: =Parent.TemplateWidth * 0.55
+                              Y: =16
+                              Width: =170
+                        - btnWO_Sch:
+                            Control: Classic/Button@2.2.0
+                            Properties:
+                              Text: ="Create work order"
+                              Visible: =gblIsAdmin || gblIsEngineer
+                              X: =Parent.TemplateWidth - 190
+                              Y: =12
+                              Width: =170
+                              Height: =34
+                              OnSelect: |-
+                                =// Same duplicate rule as breakdowns: one open preventive request per device.
+                                With({dup: LookUp('Maintenance Requests', Equipment.Equipment = ThisItem.Equipment.Equipment &&
+                                        'Request Type' = 'Request Type'.Preventive && Status in colOpenStatus)},
+                                    If(!IsBlank(dup), Notify("Work order " & dup.'Request Number' & " is already open for this device.", NotificationType.Warning),
+                                        IfError(
+                                            Patch('Maintenance Requests', Defaults('Maintenance Requests'), {Title: "Preventive: " & ThisItem.Equipment.'Display Name',
+                                                'Fault Description': "Scheduled preventive maintenance. Tasks: " & ThisItem.'Task List',
+                                                Equipment: ThisItem.Equipment, 'Maintenance Schedule': ThisItem, 'Request Type': 'Request Type'.Preventive,
+                                                Priority: Priority.Medium, Status: 'Request Status'.New, 'Reported On': Now(), 'Reported By': gblMe,
+                                                'Due Date': DateTimeValue(Text(Max(ThisItem.'Next Due', Today() + 1), "yyyy-mm-dd") & " 17:00"), 'Escalation Level': 0}),
+                                            Notify("Could not create the work order: " & FirstError.Message, NotificationType.Error),
+                                            Notify("Work order created; a technician is being assigned.", NotificationType.Success))))

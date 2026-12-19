@@ -1,0 +1,414 @@
+# Dataverse schema for the Smart Medical Equipment Management solution.
+#
+# This file is the single source of truth for tables, columns, keys and
+# relationships. scripts/build_schema_docs.py renders docs/data-model.md from
+# it, tests/test_schema.py checks it, and scripts/deploy_schema.py creates it
+# in an environment through the Dataverse Web API.
+#
+# Conventions
+#   - Publisher prefix "sme", choice value prefix 10000 (values 100000000+).
+#   - Every table has a primary name column (primaryName).
+#   - Lookups state their delete behaviour. Restrict is used wherever deleting
+#     the parent would lose maintenance history.
+
+publisher:
+  uniqueName: smartmedequip
+  displayName: Smart Medical Equipment
+  prefix: sme
+  optionValuePrefix: 10000
+
+solution:
+  uniqueName: SmartMedicalEquipment
+  displayName: Smart Medical Equipment Management
+  version: 1.0.0.0
+
+choices:
+  criticality:
+    displayName: Criticality
+    options: {Critical: 100000000, High: 100000001, Medium: 100000002, Low: 100000003}
+  skill:
+    displayName: Technical Skill
+    options:
+      Imaging: 100000000
+      Life Support: 100000001
+      Patient Monitoring: 100000002
+      Infusion: 100000003
+      Laboratory: 100000004
+      Surgical: 100000005
+      Sterilisation: 100000006
+      General Biomedical: 100000007
+  servicestatus:
+    displayName: Service Status
+    options:
+      Available: 100000000
+      In Use: 100000001
+      Under Maintenance: 100000002
+      Out of Service: 100000003
+      Retired: 100000004
+  requesttype:
+    displayName: Request Type
+    options: {Breakdown: 100000000, Preventive: 100000001, Calibration: 100000002, Inspection: 100000003}
+  priority:
+    displayName: Priority
+    options: {Critical: 100000000, High: 100000001, Medium: 100000002, Low: 100000003}
+  requeststatus:
+    displayName: Request Status
+    options:
+      New: 100000000
+      Assigned: 100000001
+      In Progress: 100000002
+      Awaiting Parts: 100000003
+      Awaiting Approval: 100000004
+      Completed: 100000005
+      Verified: 100000006
+      Cancelled: 100000007
+      Duplicate: 100000008
+  rootcause:
+    displayName: Root Cause
+    options:
+      Wear and Tear: 100000000
+      User Error: 100000001
+      Electrical Fault: 100000002
+      Software Fault: 100000003
+      Physical Damage: 100000004
+      Calibration Drift: 100000005
+      Unknown: 100000006
+  certification:
+    displayName: Certification Level
+    options: {Level I: 100000000, Level II: 100000001, Level III: 100000002}
+  eventtype:
+    displayName: History Event Type
+    options:
+      Breakdown Repair: 100000000
+      Preventive Maintenance: 100000001
+      Calibration: 100000002
+      Inspection: 100000003
+      Status Change: 100000004
+      Replacement: 100000005
+      Registration: 100000006
+  costtype:
+    displayName: Cost Type
+    options: {Labour: 100000000, Parts: 100000001, Vendor Service: 100000002, Shipping: 100000003, Other: 100000004}
+  costapproval:
+    displayName: Cost Approval Status
+    options: {Not Required: 100000000, Pending: 100000001, Approved: 100000002, Rejected: 100000003}
+  approvaltype:
+    displayName: Approval Type
+    options: {Maintenance: 100000000, Repair Cost: 100000001, Replacement: 100000002}
+  approvalstatus:
+    displayName: Approval Status
+    options: {Pending: 100000000, Approved: 100000001, Rejected: 100000002, Escalated: 100000003, Cancelled: 100000004}
+  channel:
+    displayName: Notification Channel
+    options: {Email: 100000000, Teams: 100000001, In App: 100000002}
+  notificationtype:
+    displayName: Notification Type
+    options:
+      Assignment: 100000000
+      PM Reminder: 100000001
+      Escalation: 100000002
+      Approval Request: 100000003
+      Overdue: 100000004
+      Report: 100000005
+      Status Change: 100000006
+  notificationstatus:
+    displayName: Notification Status
+    options: {Queued: 100000000, Sent: 100000001, Failed: 100000002, Skipped: 100000003}
+  auditevent:
+    displayName: Audit Event
+    options:
+      Create: 100000000
+      Update: 100000001
+      Status Change: 100000002
+      Approval: 100000003
+      Flow Error: 100000004
+      Security: 100000005
+      Assignment: 100000006
+  severity:
+    displayName: Severity
+    options: {Info: 100000000, Warning: 100000001, Error: 100000002}
+
+tables:
+  - logicalName: sme_equipmentcategory
+    displayName: Equipment Category
+    pluralName: Equipment Categories
+    ownership: OrganizationOwned
+    description: Kind of device, with its default criticality, preventive maintenance interval and the skill needed to service it.
+    primaryName: {logicalName: sme_name, displayName: Name, maxLength: 100}
+    columns:
+      - {logicalName: sme_code, displayName: Code, type: String, maxLength: 12, required: true, format: "^[A-Z]{2,6}$"}
+      - {logicalName: sme_defaultcriticality, displayName: Default Criticality, type: Choice, choice: criticality, required: true}
+      - {logicalName: sme_pmintervaldays, displayName: PM Interval (days), type: Integer, required: true, min: 7, max: 730}
+      - {logicalName: sme_requiredskill, displayName: Required Skill, type: Choice, choice: skill, required: true}
+      - {logicalName: sme_description, displayName: Description, type: Memo, maxLength: 2000}
+    alternateKeys:
+      - {name: sme_ak_category_code, columns: [sme_code]}
+
+  - logicalName: sme_hospitaldepartment
+    displayName: Hospital Department
+    pluralName: Hospital Departments
+    ownership: OrganizationOwned
+    description: Clinical or support department. Each department maps to a child business unit so record access can follow it.
+    primaryName: {logicalName: sme_name, displayName: Name, maxLength: 100}
+    columns:
+      - {logicalName: sme_code, displayName: Code, type: String, maxLength: 10, required: true, format: "^[A-Z]{2,6}$"}
+      - {logicalName: sme_costcenter, displayName: Cost Centre, type: String, maxLength: 20, required: true}
+      - {logicalName: sme_manageremail, displayName: Manager Email, type: String, maxLength: 200, required: true, format: email}
+      - {logicalName: sme_businessunitname, displayName: Business Unit Name, type: String, maxLength: 160}
+    lookups:
+      - {logicalName: sme_manager, displayName: Manager, target: systemuser, required: false, onDelete: RemoveLink}
+    alternateKeys:
+      - {name: sme_ak_department_code, columns: [sme_code]}
+
+  - logicalName: sme_equipmentlocation
+    displayName: Equipment Location
+    pluralName: Equipment Locations
+    ownership: OrganizationOwned
+    description: A room or bay inside a department where equipment is kept.
+    primaryName: {logicalName: sme_name, displayName: Name, maxLength: 120}
+    columns:
+      - {logicalName: sme_locationcode, displayName: Location Code, type: String, maxLength: 20, required: true, format: "^[A-Z0-9]+-[A-Z0-9]+-[0-9]{3}$"}
+      - {logicalName: sme_building, displayName: Building, type: String, maxLength: 60, required: true}
+      - {logicalName: sme_floor, displayName: Floor, type: Integer, required: true, min: -3, max: 30}
+      - {logicalName: sme_room, displayName: Room, type: String, maxLength: 20, required: true}
+    lookups:
+      - {logicalName: sme_department, displayName: Department, target: sme_hospitaldepartment, required: true, onDelete: Restrict}
+    alternateKeys:
+      - {name: sme_ak_location_code, columns: [sme_locationcode]}
+
+  - logicalName: sme_technician
+    displayName: Technician
+    pluralName: Technicians
+    ownership: UserOwned
+    description: Biomedical or maintenance technician profile with skills, shift and workload.
+    primaryName: {logicalName: sme_name, displayName: Full Name, maxLength: 120}
+    columns:
+      - {logicalName: sme_employeeid, displayName: Employee ID, type: String, maxLength: 12, required: true, format: "^TECH-[0-9]{4}$"}
+      - {logicalName: sme_email, displayName: Email, type: String, maxLength: 200, required: true, format: email}
+      - {logicalName: sme_phone, displayName: Phone, type: String, maxLength: 30}
+      - {logicalName: sme_primaryskill, displayName: Primary Skill, type: Choice, choice: skill, required: true}
+      - {logicalName: sme_secondaryskills, displayName: Secondary Skills, type: MultiSelectChoice, choice: skill}
+      - {logicalName: sme_certificationlevel, displayName: Certification Level, type: Choice, choice: certification, required: true}
+      - {logicalName: sme_isactive, displayName: Active, type: Boolean, required: true, default: true}
+      - {logicalName: sme_onshift, displayName: On Shift, type: Boolean, required: true, default: false}
+      - {logicalName: sme_maxopenassignments, displayName: Max Open Assignments, type: Integer, required: true, min: 1, max: 20, default: 6}
+      - {logicalName: sme_openassignments, displayName: Open Assignments, type: Integer, required: true, min: 0, max: 100, default: 0, note: Maintained by flows SME-AssignTechnician and SME-UpdateEquipmentStatus}
+    lookups:
+      - {logicalName: sme_user, displayName: User, target: systemuser, required: false, onDelete: RemoveLink}
+    alternateKeys:
+      - {name: sme_ak_technician_employeeid, columns: [sme_employeeid]}
+      - {name: sme_ak_technician_email, columns: [sme_email]}
+
+  - logicalName: sme_equipment
+    displayName: Equipment
+    pluralName: Equipment
+    ownership: UserOwned
+    description: A registered medical device. Owned by the department's owner team so department managers see only their own equipment.
+    primaryName: {logicalName: sme_name, displayName: Display Name, maxLength: 150}
+    columns:
+      - {logicalName: sme_assettag, displayName: Equipment ID, type: AutoNumber, autoNumberFormat: "MEQ-{SEQNUM:5}", required: true}
+      - {logicalName: sme_serialnumber, displayName: Serial Number, type: String, maxLength: 50, required: true, format: "^[A-Z0-9-]{5,50}$"}
+      - {logicalName: sme_manufacturer, displayName: Manufacturer, type: String, maxLength: 100, required: true}
+      - {logicalName: sme_model, displayName: Model, type: String, maxLength: 100, required: true}
+      - {logicalName: sme_purchasedate, displayName: Purchase Date, type: DateOnly, required: true}
+      - {logicalName: sme_purchasecost, displayName: Purchase Cost, type: Currency, min: 0, max: 50000000, fieldSecurity: true}
+      - {logicalName: sme_warrantyexpiry, displayName: Warranty Expiry, type: DateOnly, required: true}
+      - {logicalName: sme_servicestatus, displayName: Service Status, type: Choice, choice: servicestatus, required: true, default: Available}
+      - {logicalName: sme_criticality, displayName: Criticality, type: Choice, choice: criticality, required: true}
+      - {logicalName: sme_lastservicedate, displayName: Last Service Date, type: DateOnly}
+      - {logicalName: sme_nextpmdue, displayName: Next PM Due, type: DateOnly}
+      - {logicalName: sme_underwarranty, displayName: Under Warranty, type: Calculated, returns: Boolean, formula: "sme_warrantyexpiry >= Today()"}
+      - {logicalName: sme_notes, displayName: Notes, type: Memo, maxLength: 4000}
+    lookups:
+      - {logicalName: sme_category, displayName: Category, target: sme_equipmentcategory, required: true, onDelete: Restrict}
+      - {logicalName: sme_department, displayName: Department, target: sme_hospitaldepartment, required: true, onDelete: Restrict}
+      - {logicalName: sme_location, displayName: Location, target: sme_equipmentlocation, required: true, onDelete: Restrict}
+    alternateKeys:
+      - {name: sme_ak_equipment_assettag, columns: [sme_assettag]}
+      - {name: sme_ak_equipment_serial, columns: [sme_manufacturer, sme_serialnumber]}
+
+  - logicalName: sme_maintenanceschedule
+    displayName: Maintenance Schedule
+    pluralName: Maintenance Schedules
+    ownership: UserOwned
+    description: Preventive maintenance plan for one piece of equipment.
+    primaryName: {logicalName: sme_name, displayName: Name, maxLength: 150}
+    columns:
+      - {logicalName: sme_frequencydays, displayName: Frequency (days), type: Integer, required: true, min: 7, max: 730}
+      - {logicalName: sme_lastperformed, displayName: Last Performed, type: DateOnly}
+      - {logicalName: sme_nextdue, displayName: Next Due, type: DateOnly, required: true}
+      - {logicalName: sme_reminderdays, displayName: Reminder Days Before, type: Integer, required: true, min: 1, max: 60, default: 7}
+      - {logicalName: sme_lastreminderon, displayName: Last Reminder On, type: DateOnly, note: Set by SME-PMReminders so a schedule is reminded once per due date}
+      - {logicalName: sme_tasklist, displayName: Task List, type: Memo, maxLength: 4000, required: true}
+      - {logicalName: sme_isactive, displayName: Active, type: Boolean, required: true, default: true}
+    lookups:
+      - {logicalName: sme_equipment, displayName: Equipment, target: sme_equipment, required: true, onDelete: Cascade}
+    alternateKeys:
+      - {name: sme_ak_schedule_equipment, columns: [sme_equipment]}
+
+  - logicalName: sme_maintenancerequest
+    displayName: Maintenance Request
+    pluralName: Maintenance Requests
+    ownership: UserOwned
+    description: Breakdown report or preventive, calibration or inspection work order.
+    primaryName: {logicalName: sme_title, displayName: Title, maxLength: 200}
+    columns:
+      - {logicalName: sme_requestnumber, displayName: Request Number, type: AutoNumber, autoNumberFormat: "MR-{DATETIMEUTC:yyMM}-{SEQNUM:5}", required: true}
+      - {logicalName: sme_requesttype, displayName: Request Type, type: Choice, choice: requesttype, required: true}
+      - {logicalName: sme_priority, displayName: Priority, type: Choice, choice: priority, required: true}
+      - {logicalName: sme_status, displayName: Status, type: Choice, choice: requeststatus, required: true, default: New}
+      - {logicalName: sme_description, displayName: Fault Description, type: Memo, maxLength: 4000, required: true, minLength: 15}
+      - {logicalName: sme_reportedon, displayName: Reported On, type: DateTime, required: true}
+      - {logicalName: sme_duedate, displayName: Due Date, type: DateTime, required: true}
+      - {logicalName: sme_assignedon, displayName: Assigned On, type: DateTime}
+      - {logicalName: sme_startedon, displayName: Started On, type: DateTime}
+      - {logicalName: sme_completedon, displayName: Completed On, type: DateTime}
+      - {logicalName: sme_verifiedon, displayName: Verified On, type: DateTime}
+      - {logicalName: sme_progressnotes, displayName: Progress Notes, type: Memo, maxLength: 4000}
+      - {logicalName: sme_resolutionnotes, displayName: Resolution Notes, type: Memo, maxLength: 4000}
+      - {logicalName: sme_rootcause, displayName: Root Cause, type: Choice, choice: rootcause}
+      - {logicalName: sme_downtimehours, displayName: Downtime (hours), type: Decimal, min: 0, max: 10000, precision: 2}
+      - {logicalName: sme_totalcost, displayName: Total Cost, type: Rollup, returns: Currency, rollup: "SUM(sme_repaircost.sme_amount)"}
+      - {logicalName: sme_escalationlevel, displayName: Escalation Level, type: Integer, required: true, min: 0, max: 3, default: 0}
+      - {logicalName: sme_lastescalatedon, displayName: Last Escalated On, type: DateTime}
+      - {logicalName: sme_assignmentnote, displayName: Assignment Note, type: String, maxLength: 300}
+    lookups:
+      - {logicalName: sme_equipment, displayName: Equipment, target: sme_equipment, required: true, onDelete: Restrict}
+      - {logicalName: sme_assignedtechnician, displayName: Assigned Technician, target: sme_technician, required: false, onDelete: Restrict}
+      - {logicalName: sme_schedule, displayName: Maintenance Schedule, target: sme_maintenanceschedule, required: false, onDelete: RemoveLink}
+      - {logicalName: sme_reportedby, displayName: Reported By, target: systemuser, required: false, onDelete: RemoveLink}
+      - {logicalName: sme_verifiedby, displayName: Verified By, target: systemuser, required: false, onDelete: RemoveLink}
+    alternateKeys:
+      - {name: sme_ak_request_number, columns: [sme_requestnumber]}
+
+  - logicalName: sme_maintenancehistory
+    displayName: Maintenance History
+    pluralName: Maintenance History
+    ownership: OrganizationOwned
+    description: Append-only service record. No role except System Administrator can change or delete it.
+    primaryName: {logicalName: sme_name, displayName: Summary, maxLength: 200}
+    columns:
+      - {logicalName: sme_eventtype, displayName: Event Type, type: Choice, choice: eventtype, required: true}
+      - {logicalName: sme_eventdate, displayName: Event Date, type: DateTime, required: true}
+      - {logicalName: sme_details, displayName: Details, type: Memo, maxLength: 4000}
+      - {logicalName: sme_statusbefore, displayName: Status Before, type: Choice, choice: servicestatus}
+      - {logicalName: sme_statusafter, displayName: Status After, type: Choice, choice: servicestatus}
+      - {logicalName: sme_downtimehours, displayName: Downtime (hours), type: Decimal, min: 0, max: 10000, precision: 2}
+      - {logicalName: sme_cost, displayName: Cost, type: Currency, min: 0, max: 50000000}
+    lookups:
+      - {logicalName: sme_equipment, displayName: Equipment, target: sme_equipment, required: true, onDelete: Restrict}
+      - {logicalName: sme_maintenancerequest, displayName: Maintenance Request, target: sme_maintenancerequest, required: false, onDelete: Restrict}
+      - {logicalName: sme_technician, displayName: Technician, target: sme_technician, required: false, onDelete: Restrict}
+
+  - logicalName: sme_repairpart
+    displayName: Repair Part
+    pluralName: Repair Parts
+    ownership: UserOwned
+    description: Spare part used on a maintenance request.
+    primaryName: {logicalName: sme_name, displayName: Part Name, maxLength: 150}
+    columns:
+      - {logicalName: sme_partnumber, displayName: Part Number, type: String, maxLength: 40, required: true}
+      - {logicalName: sme_quantity, displayName: Quantity, type: Integer, required: true, min: 1, max: 999}
+      - {logicalName: sme_unitcost, displayName: Unit Cost, type: Currency, required: true, min: 0, max: 1000000}
+      - {logicalName: sme_linetotal, displayName: Line Total, type: Calculated, returns: Currency, formula: "sme_quantity * sme_unitcost"}
+      - {logicalName: sme_supplier, displayName: Supplier, type: String, maxLength: 100}
+    lookups:
+      - {logicalName: sme_maintenancerequest, displayName: Maintenance Request, target: sme_maintenancerequest, required: true, onDelete: Restrict}
+
+  - logicalName: sme_repaircost
+    displayName: Repair Cost
+    pluralName: Repair Costs
+    ownership: UserOwned
+    description: Cost line on a maintenance request. Lines over the approval threshold need approval.
+    primaryName: {logicalName: sme_name, displayName: Description, maxLength: 200}
+    columns:
+      - {logicalName: sme_costtype, displayName: Cost Type, type: Choice, choice: costtype, required: true}
+      - {logicalName: sme_amount, displayName: Amount, type: Currency, required: true, min: 0, max: 10000000}
+      - {logicalName: sme_incurredon, displayName: Incurred On, type: DateOnly, required: true}
+      - {logicalName: sme_approvalstatus, displayName: Approval Status, type: Choice, choice: costapproval, required: true, default: Not Required}
+    lookups:
+      - {logicalName: sme_maintenancerequest, displayName: Maintenance Request, target: sme_maintenancerequest, required: true, onDelete: Restrict}
+      - {logicalName: sme_approvalrecord, displayName: Approval Record, target: sme_approvalrecord, required: false, onDelete: RemoveLink}
+
+  - logicalName: sme_approvalrecord
+    displayName: Approval Record
+    pluralName: Approval Records
+    ownership: UserOwned
+    description: One approval decision (maintenance, repair cost or equipment replacement) with its escalation trail.
+    primaryName: {logicalName: sme_name, displayName: Title, maxLength: 200}
+    columns:
+      - {logicalName: sme_approvaltype, displayName: Approval Type, type: Choice, choice: approvaltype, required: true}
+      - {logicalName: sme_status, displayName: Status, type: Choice, choice: approvalstatus, required: true, default: Pending}
+      - {logicalName: sme_amount, displayName: Amount, type: Currency, min: 0, max: 50000000}
+      - {logicalName: sme_justification, displayName: Justification, type: Memo, maxLength: 4000, required: true, minLength: 20}
+      - {logicalName: sme_requestedon, displayName: Requested On, type: DateTime, required: true}
+      - {logicalName: sme_duedate, displayName: Respond By, type: DateTime, required: true}
+      - {logicalName: sme_respondedon, displayName: Responded On, type: DateTime}
+      - {logicalName: sme_approveremail, displayName: Approver Email, type: String, maxLength: 200, format: email}
+      - {logicalName: sme_comments, displayName: Approver Comments, type: Memo, maxLength: 4000}
+      - {logicalName: sme_escalationlevel, displayName: Escalation Level, type: Integer, required: true, min: 0, max: 3, default: 0}
+      - {logicalName: sme_flowrunid, displayName: Flow Run ID, type: String, maxLength: 200}
+    lookups:
+      - {logicalName: sme_equipment, displayName: Equipment, target: sme_equipment, required: true, onDelete: Restrict}
+      - {logicalName: sme_maintenancerequest, displayName: Maintenance Request, target: sme_maintenancerequest, required: false, onDelete: Restrict}
+      - {logicalName: sme_requestedby, displayName: Requested By, target: systemuser, required: false, onDelete: RemoveLink}
+
+  - logicalName: sme_notification
+    displayName: Notification
+    pluralName: Notifications
+    ownership: OrganizationOwned
+    description: Every email, Teams message or in-app alert the solution sends. The dedupe key stops a retried or doubled trigger from sending twice.
+    primaryName: {logicalName: sme_name, displayName: Subject, maxLength: 200}
+    columns:
+      - {logicalName: sme_dedupekey, displayName: Dedupe Key, type: String, maxLength: 200, required: true}
+      - {logicalName: sme_channel, displayName: Channel, type: Choice, choice: channel, required: true}
+      - {logicalName: sme_type, displayName: Type, type: Choice, choice: notificationtype, required: true}
+      - {logicalName: sme_status, displayName: Status, type: Choice, choice: notificationstatus, required: true, default: Queued}
+      - {logicalName: sme_recipient, displayName: Recipient, type: String, maxLength: 400, required: true}
+      - {logicalName: sme_body, displayName: Body, type: Memo, maxLength: 20000}
+      - {logicalName: sme_senton, displayName: Sent On, type: DateTime}
+      - {logicalName: sme_error, displayName: Error, type: Memo, maxLength: 4000}
+    lookups:
+      - {logicalName: sme_relatedrequest, displayName: Related Request, target: sme_maintenancerequest, required: false, onDelete: RemoveLink}
+      - {logicalName: sme_relatedequipment, displayName: Related Equipment, target: sme_equipment, required: false, onDelete: RemoveLink}
+    alternateKeys:
+      - {name: sme_ak_notification_dedupe, columns: [sme_dedupekey]}
+
+  - logicalName: sme_auditlog
+    displayName: Audit Log
+    pluralName: Audit Logs
+    ownership: OrganizationOwned
+    description: Business audit trail and flow error log. Complements Dataverse's built-in auditing, which is switched on for every table.
+    primaryName: {logicalName: sme_name, displayName: Summary, maxLength: 200}
+    columns:
+      - {logicalName: sme_eventtype, displayName: Event Type, type: Choice, choice: auditevent, required: true}
+      - {logicalName: sme_severity, displayName: Severity, type: Choice, choice: severity, required: true, default: Info}
+      - {logicalName: sme_tablename, displayName: Table, type: String, maxLength: 100}
+      - {logicalName: sme_recordid, displayName: Record ID, type: String, maxLength: 100}
+      - {logicalName: sme_actor, displayName: Actor, type: String, maxLength: 200, required: true}
+      - {logicalName: sme_details, displayName: Details (JSON), type: Memo, maxLength: 100000}
+      - {logicalName: sme_flowname, displayName: Flow Name, type: String, maxLength: 200}
+      - {logicalName: sme_flowrunid, displayName: Flow Run ID, type: String, maxLength: 200}
+      - {logicalName: sme_occurredon, displayName: Occurred On, type: DateTime, required: true}
+
+environmentVariables:
+  - {schemaName: sme_RepairCostApprovalThreshold, type: Decimal, default: 5000, description: Repair cost line amount (in the org currency) above which approval is needed}
+  - {schemaName: sme_ReplacementApprovalThreshold, type: Decimal, default: 25000, description: Replacement amount above which the Hospital Administrator must also approve}
+  - {schemaName: sme_ApprovalTimeoutHours, type: Decimal, default: 48, description: Hours before an unanswered approval is escalated}
+  - {schemaName: sme_CriticalResponseHours, type: Decimal, default: 2, description: Hours a critical breakdown may stay unassigned or unstarted before escalation}
+  - {schemaName: sme_CriticalResolveHours, type: Decimal, default: 8, description: Hours a critical breakdown may stay unresolved before escalation}
+  - {schemaName: sme_BiomedLeadEmail, type: String, default: biomed.lead@contosohospital.example, description: Biomedical engineering lead mailbox}
+  - {schemaName: sme_AdminEmail, type: String, default: hospital.admin@contosohospital.example, description: Hospital administrator mailbox}
+  - {schemaName: sme_ReportRecipients, type: String, default: biomed.lead@contosohospital.example;hospital.admin@contosohospital.example, description: Semicolon-separated recipients of the daily and weekly reports}
+  - {schemaName: sme_TeamsGroupId, type: String, default: "", description: Microsoft 365 group ID of the Biomedical Engineering team}
+  - {schemaName: sme_TeamsChannelId, type: String, default: "", description: Channel ID for alerts}
+  - {schemaName: sme_AppUrl, type: String, default: "", description: Play URL of the canvas app, used for links in messages}
+
+businessRules:
+  - {table: sme_equipment, name: Warranty after purchase, condition: "sme_warrantyexpiry < sme_purchasedate", action: "error on sme_warrantyexpiry: Warranty expiry must be on or after the purchase date."}
+  - {table: sme_equipment, name: Purchase date not in future, condition: "sme_purchasedate > Today", action: "error on sme_purchasedate: Purchase date cannot be in the future."}
+  - {table: sme_maintenancerequest, name: Resolution needed to complete, condition: "sme_status in (Completed, Verified) and sme_resolutionnotes is empty", action: "error on sme_resolutionnotes: Add resolution notes before completing the request."}
+  - {table: sme_maintenancerequest, name: Root cause for breakdowns, condition: "sme_requesttype = Breakdown and sme_status in (Completed, Verified) and sme_rootcause is empty", action: "error on sme_rootcause: Choose a root cause for a completed breakdown."}
+  - {table: sme_maintenancerequest, name: Due date after report, condition: "sme_duedate < sme_reportedon", action: "error on sme_duedate: Due date must be after the reported time."}
+  - {table: sme_maintenanceschedule, name: Next due after last performed, condition: "sme_nextdue <= sme_lastperformed", action: "error on sme_nextdue: Next due date must be after the last performed date."}
+  - {table: sme_approvalrecord, name: Amount for cost approvals, condition: "sme_approvaltype in (Repair Cost, Replacement) and sme_amount is empty", action: "error on sme_amount: Enter the amount to approve."}

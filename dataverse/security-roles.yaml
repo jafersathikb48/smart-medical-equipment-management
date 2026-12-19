@@ -1,0 +1,110 @@
+# Security roles for the Smart Medical Equipment Management solution.
+#
+# Depth values: None, User, BusinessUnit, ParentChild, Organization.
+# Privileges per table: create, read, write, delete, append, appendTo, assign, share.
+#
+# Business unit design
+#   Root BU "Contoso Hospital" holds Biomedical Engineering and administration.
+#   Each hospital department is a child BU with an owner team
+#   (for example "ICU Equipment"). Equipment, schedules and requests are owned
+#   by the department's owner team, so a BusinessUnit depth limits a
+#   Department Manager to their own department.
+#
+# Every role also needs the standard "Basic User" role (or its minimum
+# privileges) to sign in and open the app.
+
+roles:
+  - name: SME Hospital Administrator
+    description: Full control of master data, users and approvals. Cannot alter maintenance history or audit records.
+    businessUnit: root
+    privileges:
+      sme_equipmentcategory:   {create: Organization, read: Organization, write: Organization, delete: Organization, append: Organization, appendTo: Organization}
+      sme_hospitaldepartment:  {create: Organization, read: Organization, write: Organization, delete: Organization, append: Organization, appendTo: Organization}
+      sme_equipmentlocation:   {create: Organization, read: Organization, write: Organization, delete: Organization, append: Organization, appendTo: Organization}
+      sme_technician:          {create: Organization, read: Organization, write: Organization, delete: Organization, append: Organization, appendTo: Organization, assign: Organization, share: Organization}
+      sme_equipment:           {create: Organization, read: Organization, write: Organization, delete: Organization, append: Organization, appendTo: Organization, assign: Organization, share: Organization}
+      sme_maintenanceschedule: {create: Organization, read: Organization, write: Organization, delete: Organization, append: Organization, appendTo: Organization, assign: Organization, share: Organization}
+      sme_maintenancerequest:  {create: Organization, read: Organization, write: Organization, delete: None, append: Organization, appendTo: Organization, assign: Organization, share: Organization}
+      sme_maintenancehistory:  {create: Organization, read: Organization, write: None, delete: None, append: Organization, appendTo: Organization}
+      sme_repairpart:          {create: Organization, read: Organization, write: Organization, delete: Organization, append: Organization, appendTo: Organization, assign: Organization}
+      sme_repaircost:          {create: Organization, read: Organization, write: Organization, delete: Organization, append: Organization, appendTo: Organization, assign: Organization}
+      sme_approvalrecord:      {create: Organization, read: Organization, write: Organization, delete: None, append: Organization, appendTo: Organization, assign: Organization}
+      sme_notification:        {create: Organization, read: Organization, write: Organization, delete: Organization, append: Organization, appendTo: Organization}
+      sme_auditlog:            {create: Organization, read: Organization, write: None, delete: None, append: Organization, appendTo: Organization}
+    fieldSecurityProfiles: [SME Financial Fields]
+
+  - name: SME Biomedical Engineer
+    description: Registers and maintains equipment, plans preventive maintenance, verifies completed work and approves maintenance requests.
+    businessUnit: root
+    privileges:
+      sme_equipmentcategory:   {create: None, read: Organization, write: None, delete: None, append: Organization, appendTo: Organization}
+      sme_hospitaldepartment:  {create: None, read: Organization, write: None, delete: None, append: Organization, appendTo: Organization}
+      sme_equipmentlocation:   {create: Organization, read: Organization, write: Organization, delete: None, append: Organization, appendTo: Organization}
+      sme_technician:          {create: None, read: Organization, write: Organization, delete: None, append: Organization, appendTo: Organization}
+      sme_equipment:           {create: Organization, read: Organization, write: Organization, delete: None, append: Organization, appendTo: Organization, assign: Organization}
+      sme_maintenanceschedule: {create: Organization, read: Organization, write: Organization, delete: None, append: Organization, appendTo: Organization, assign: Organization}
+      sme_maintenancerequest:  {create: Organization, read: Organization, write: Organization, delete: None, append: Organization, appendTo: Organization, assign: Organization}
+      sme_maintenancehistory:  {create: Organization, read: Organization, write: None, delete: None, append: Organization, appendTo: Organization}
+      sme_repairpart:          {create: Organization, read: Organization, write: Organization, delete: None, append: Organization, appendTo: Organization}
+      sme_repaircost:          {create: Organization, read: Organization, write: Organization, delete: None, append: Organization, appendTo: Organization}
+      sme_approvalrecord:      {create: Organization, read: Organization, write: Organization, delete: None, append: Organization, appendTo: Organization}
+      sme_notification:        {create: None, read: Organization, write: None, delete: None, append: None, appendTo: Organization}
+      sme_auditlog:            {create: None, read: Organization, write: None, delete: None, append: None, appendTo: None}
+    fieldSecurityProfiles: [SME Financial Fields]
+
+  - name: SME Maintenance Technician
+    description: Sees equipment and the requests of their unit, updates the requests assigned to them and logs parts and costs. Cannot approve or see purchase prices.
+    businessUnit: root
+    privileges:
+      sme_equipmentcategory:   {create: None, read: Organization, write: None, delete: None, append: None, appendTo: Organization}
+      sme_hospitaldepartment:  {create: None, read: Organization, write: None, delete: None, append: None, appendTo: Organization}
+      sme_equipmentlocation:   {create: None, read: Organization, write: None, delete: None, append: None, appendTo: Organization}
+      sme_technician:          {create: None, read: Organization, write: User, delete: None, append: None, appendTo: Organization}
+      sme_equipment:           {create: None, read: Organization, write: None, delete: None, append: None, appendTo: Organization}
+      sme_maintenanceschedule: {create: None, read: Organization, write: None, delete: None, append: None, appendTo: Organization}
+      sme_maintenancerequest:  {create: Organization, read: Organization, write: User, delete: None, append: User, appendTo: User}
+      sme_maintenancehistory:  {create: None, read: Organization, write: None, delete: None, append: None, appendTo: None}
+      sme_repairpart:          {create: User, read: Organization, write: User, delete: User, append: User, appendTo: User}
+      sme_repaircost:          {create: User, read: User, write: User, delete: None, append: User, appendTo: User}
+      sme_approvalrecord:      {create: None, read: User, write: None, delete: None, append: None, appendTo: User}
+      sme_notification:        {create: None, read: User, write: None, delete: None, append: None, appendTo: None}
+      sme_auditlog:            {create: None, read: None, write: None, delete: None, append: None, appendTo: None}
+    fieldSecurityProfiles: []
+    notes: >
+      SME-AssignTechnician makes the assigned technician the owner of the
+      request, which is what gives them Write at User depth. Write on their own
+      technician record (User depth) covers the On Shift toggle; flows update
+      workload counters with the flow's own connection.
+
+  - name: SME Department Manager
+    description: Reports breakdowns and approves replacement and repair-cost requests for their own department only.
+    businessUnit: department
+    privileges:
+      sme_equipmentcategory:   {create: None, read: Organization, write: None, delete: None, append: None, appendTo: Organization}
+      sme_hospitaldepartment:  {create: None, read: Organization, write: None, delete: None, append: None, appendTo: Organization}
+      sme_equipmentlocation:   {create: None, read: Organization, write: None, delete: None, append: None, appendTo: Organization}
+      sme_technician:          {create: None, read: Organization, write: None, delete: None, append: None, appendTo: Organization}
+      sme_equipment:           {create: None, read: BusinessUnit, write: None, delete: None, append: None, appendTo: BusinessUnit}
+      sme_maintenanceschedule: {create: None, read: BusinessUnit, write: None, delete: None, append: None, appendTo: None}
+      sme_maintenancerequest:  {create: BusinessUnit, read: BusinessUnit, write: User, delete: None, append: BusinessUnit, appendTo: BusinessUnit}
+      sme_maintenancehistory:  {create: None, read: BusinessUnit, write: None, delete: None, append: None, appendTo: None}
+      sme_repairpart:          {create: None, read: BusinessUnit, write: None, delete: None, append: None, appendTo: None}
+      sme_repaircost:          {create: None, read: BusinessUnit, write: None, delete: None, append: None, appendTo: None}
+      sme_approvalrecord:      {create: BusinessUnit, read: BusinessUnit, write: BusinessUnit, delete: None, append: BusinessUnit, appendTo: BusinessUnit}
+      sme_notification:        {create: None, read: User, write: None, delete: None, append: None, appendTo: None}
+      sme_auditlog:            {create: None, read: None, write: None, delete: None, append: None, appendTo: None}
+    fieldSecurityProfiles: [SME Financial Fields]
+
+fieldSecurityProfiles:
+  - name: SME Financial Fields
+    description: Purchase price of equipment. Technicians are not members, so the column reads as blank for them.
+    columns:
+      - {table: sme_equipment, column: sme_purchasecost, read: true, update: true, create: true}
+
+serviceAccount:
+  name: SME Flow Service (application user)
+  description: >
+    Flows run on connection references owned by an application user with the
+    System Administrator role in this environment only, so they can update
+    workload counters, write history and audit rows, and assign records across
+    business units. No person signs in with it.

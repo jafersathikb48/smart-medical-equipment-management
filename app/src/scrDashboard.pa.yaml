@@ -1,0 +1,251 @@
+Screens:
+  scrDashboard:
+    Properties:
+      Fill: =gblTheme.Bg
+      OnVisible: |-
+        =// Counts are delegated to Dataverse, so they stay right past 2,000 rows.
+        Set(locLoading, true);
+        UpdateContext({
+            ctxTotal: CountRows(Filter(Equipment, 'Service Status' <> 'Service Status'.Retired)),
+            ctxAvailable: CountRows(Filter(Equipment, 'Service Status' = 'Service Status'.Available || 'Service Status' = 'Service Status'.'In Use')),
+            ctxMaint: CountRows(Filter(Equipment, 'Service Status' = 'Service Status'.'Under Maintenance')),
+            ctxDown: CountRows(Filter(Equipment, 'Service Status' = 'Service Status'.'Out of Service')),
+            ctxOpen: CountRows(Filter('Maintenance Requests', Status in colOpenStatus)),
+            ctxOverduePM: CountRows(Filter('Maintenance Schedules', Active && 'Next Due' < Today())),
+            ctxPendingApprovals: CountRows(Filter('Approval Records', Status = 'Approval Status'.Pending || Status = 'Approval Status'.Escalated))
+        });
+        ClearCollect(colCritical,
+            SortByColumns(
+                Filter('Maintenance Requests', Status in colOpenStatus &&
+                    ((('Request Type' = 'Request Type'.Breakdown) && Priority = Priority.Critical) || 'Escalation Level' > 0)),
+                "sme_reportedon", SortOrder.Ascending));
+        Set(locLoading, false)
+    Children:
+      - conRoot_Dash:
+          Control: GroupContainer@1.3.0
+          Variant: AutoLayout
+          Properties:
+            X: =0
+            Y: =0
+            Width: =Parent.Width
+            Height: =Parent.Height
+            LayoutDirection: =LayoutDirection.Horizontal
+            LayoutGap: =0
+          Children:
+            - conNav_Dash:
+                Control: GroupContainer@1.3.0
+                Variant: AutoLayout
+                Properties:
+                  Fill: =gblTheme.Navy
+                  Width: =If(App.Width < 900, 64, 220)
+                  FillPortions: =0
+                  LayoutDirection: =LayoutDirection.Vertical
+                  AlignInContainer: =AlignInContainer.Stretch
+                Children:
+                  - lblBrand_Dash:
+                      Control: Label@2.5.1
+                      Properties:
+                        Text: =If(App.Width < 900, "SME", "Smart Medical Equipment")
+                        Color: =Color.White
+                        Font: =gblTheme.Font
+                        FontWeight: =FontWeight.Semibold
+                        Size: =13
+                        Height: =64
+                        PaddingLeft: =16
+                  - galNav_Dash:
+                      Control: Gallery@2.15.0
+                      Variant: BrowseLayout_Vertical_OneTextVariant_ver5.0
+                      Properties:
+                        Items: =Filter(colNav, Show)
+                        FillPortions: =1
+                        TemplateSize: =48
+                        TemplatePadding: =0
+                        ShowScrollbar: =false
+                        TemplateFill: =If(ThisItem.Label = "Dashboard", gblTheme.NavyLight, Color.Transparent)
+                        OnSelect: =Navigate(ThisItem.Screen, ScreenTransition.None)
+                      Children:
+                        - icoNav_Dash:
+                            Control: Classic/Icon@2.5.0
+                            Properties:
+                              Icon: =ThisItem.Icon
+                              Color: =Color.White
+                              X: =20
+                              Y: =14
+                              Width: =20
+                              Height: =20
+                              OnSelect: =Select(Parent)
+                        - lblNav_Dash:
+                            Control: Label@2.5.1
+                            Properties:
+                              Text: =ThisItem.Label
+                              Visible: =App.Width >= 900
+                              Color: =Color.White
+                              Font: =gblTheme.Font
+                              X: =52
+                              Width: =Parent.TemplateWidth - 60
+                              Height: =Parent.TemplateHeight
+                              OnSelect: =Select(Parent)
+                  - lblUser_Dash:
+                      Control: Label@2.5.1
+                      Properties:
+                        Text: =User().FullName & Char(10) & gblRoleLabel
+                        Visible: =App.Width >= 900
+                        Color: =ColorValue("#B8C7DA")
+                        Size: =10
+                        Height: =60
+                        PaddingLeft: =16
+            - conMain_Dash:
+                Control: GroupContainer@1.3.0
+                Variant: AutoLayout
+                Properties:
+                  FillPortions: =1
+                  LayoutDirection: =LayoutDirection.Vertical
+                  PaddingTop: =20
+                  PaddingLeft: =24
+                  PaddingRight: =24
+                  PaddingBottom: =20
+                  LayoutGap: =16
+                  LayoutOverflowY: =LayoutOverflow.Scroll
+                Children:
+                  - lblTitle_Dash:
+                      Control: Label@2.5.1
+                      Properties:
+                        Text: ="Equipment overview"
+                        Size: =20
+                        FontWeight: =FontWeight.Semibold
+                        Color: =gblTheme.Text
+                        Height: =36
+                  - lblSubtitle_Dash:
+                      Control: Label@2.5.1
+                      Properties:
+                        Text: ="Live status across " & CountRows('Hospital Departments') & " departments · refreshed " & Text(Now(), "hh:mm")
+                        Color: =gblTheme.Muted
+                        Height: =22
+                  # KPI cards: a flexible-height gallery wraps them on narrow screens.
+                  - galKpi_Dash:
+                      Control: Gallery@2.15.0
+                      Variant: BrowseLayout_Horizontal_TwoTextOneImageVariant_ver5.0
+                      Properties:
+                        Items: |-
+                          =Table(
+                              {Label: "Registered equipment", Value: ctxTotal, Sub: "excluding retired", Tone: gblTheme.Navy, Go: scrEquipment},
+                              {Label: "Available", Value: ctxAvailable, Sub: Text(If(ctxTotal = 0, 0, ctxAvailable / ctxTotal), "0.0%") & " availability", Tone: gblTheme.Ok, Go: scrEquipment},
+                              {Label: "Under maintenance", Value: ctxMaint, Sub: "being serviced", Tone: gblTheme.Warn, Go: scrEquipment},
+                              {Label: "Out of service", Value: ctxDown, Sub: "unavailable to wards", Tone: gblTheme.Bad, Go: scrEquipment},
+                              {Label: "Open requests", Value: ctxOpen, Sub: "new to awaiting approval", Tone: gblTheme.Info, Go: scrRequests},
+                              {Label: "Overdue PM", Value: ctxOverduePM, Sub: "schedules past due", Tone: gblTheme.Bad, Go: scrSchedules},
+                              {Label: "Pending approvals", Value: ctxPendingApprovals, Sub: "incl. escalated", Tone: gblTheme.Teal, Go: scrApprovals}
+                          )
+                        Height: =124
+                        TemplateSize: =Max(170, (Parent.Width - 48 - 6 * 12) / 7)
+                        TemplatePadding: =6
+                        ShowScrollbar: =App.Width < 1300
+                      Children:
+                        - recKpi_Dash:
+                            Control: Rectangle@2.3.0
+                            Properties:
+                              Fill: =gblTheme.Card
+                              BorderColor: =gblTheme.Border
+                              BorderThickness: =1
+                              Width: =Parent.TemplateWidth
+                              Height: =Parent.TemplateHeight
+                              OnSelect: =Navigate(ThisItem.Go, ScreenTransition.None)
+                        - recKpiBar_Dash:
+                            Control: Rectangle@2.3.0
+                            Properties:
+                              Fill: =ThisItem.Tone
+                              Width: =4
+                              Height: =Parent.TemplateHeight
+                        - lblKpiLabel_Dash:
+                            Control: Label@2.5.1
+                            Properties:
+                              Text: =ThisItem.Label
+                              Color: =gblTheme.Muted
+                              Size: =10
+                              X: =16
+                              Y: =10
+                              Width: =Parent.TemplateWidth - 24
+                        - lblKpiValue_Dash:
+                            Control: Label@2.5.1
+                            Properties:
+                              Text: =If(locLoading, "…", Text(ThisItem.Value))
+                              Size: =26
+                              FontWeight: =FontWeight.Bold
+                              Color: =ThisItem.Tone
+                              X: =16
+                              Y: =36
+                              Height: =44
+                        - lblKpiSub_Dash:
+                            Control: Label@2.5.1
+                            Properties:
+                              Text: =ThisItem.Sub
+                              Color: =gblTheme.Muted
+                              Size: =9
+                              X: =16
+                              Y: =80
+                              Width: =Parent.TemplateWidth - 24
+                  - lblCritTitle_Dash:
+                      Control: Label@2.5.1
+                      Properties:
+                        Text: ="Critical equipment alerts (" & CountRows(colCritical) & ")"
+                        Size: =14
+                        FontWeight: =FontWeight.Semibold
+                        Color: =gblTheme.Text
+                        Height: =30
+                  - galCritical_Dash:
+                      Control: Gallery@2.15.0
+                      Variant: BrowseLayout_Vertical_TwoTextOneImageVariant_ver5.0
+                      Properties:
+                        Items: =colCritical
+                        FillPortions: =1
+                        TemplateSize: =64
+                        Fill: =gblTheme.Card
+                        BorderColor: =gblTheme.Border
+                        BorderThickness: =1
+                        OnSelect: |-
+                          =Navigate(scrRequestDetail, ScreenTransition.None, {ctxRequest: ThisItem})
+                      Children:
+                        - recSev_Dash:
+                            Control: Rectangle@2.3.0
+                            Properties:
+                              Fill: =Switch(ThisItem.'Escalation Level', 3, gblTheme.Bad, 2, gblTheme.Bad, 1, gblTheme.Warn, gblTheme.Info)
+                              Width: =4
+                              Height: =Parent.TemplateHeight - 1
+                        - lblCritName_Dash:
+                            Control: Label@2.5.1
+                            Properties:
+                              Text: =ThisItem.Equipment.'Display Name' & "  ·  " & ThisItem.'Request Number'
+                              FontWeight: =FontWeight.Semibold
+                              Color: =gblTheme.Text
+                              X: =16
+                              Y: =8
+                              Width: =Parent.TemplateWidth * 0.6
+                        - lblCritInfo_Dash:
+                            Control: Label@2.5.1
+                            Properties:
+                              Text: =ThisItem.Equipment.Department.Name & " · " & ThisItem.Priority & " · " & ThisItem.Status & " · reported " & Text(ThisItem.'Reported On', "dd mmm hh:mm") & " · " & Coalesce(ThisItem.'Assigned Technician'.'Full Name', "unassigned")
+                              Color: =gblTheme.Muted
+                              Size: =10
+                              X: =16
+                              Y: =34
+                              Width: =Parent.TemplateWidth - 200
+                        - lblCritEsc_Dash:
+                            Control: Label@2.5.1
+                            Properties:
+                              Text: =If(ThisItem.'Escalation Level' > 0, "Escalation L" & ThisItem.'Escalation Level', "Within SLA")
+                              Align: =Align.Center
+                              Color: =Color.White
+                              Fill: =If(ThisItem.'Escalation Level' > 1, gblTheme.Bad, ThisItem.'Escalation Level' = 1, gblTheme.Warn, gblTheme.Ok)
+                              Size: =9
+                              X: =Parent.TemplateWidth - 140
+                              Y: =18
+                              Width: =120
+                              Height: =26
+                              BorderRadius: =13
+                  - lblEmpty_Dash:
+                      Control: Label@2.5.1
+                      Properties:
+                        Text: ="No critical alerts. All critical equipment is within its response targets."
+                        Visible: =!locLoading && CountRows(colCritical) = 0
+                        Color: =gblTheme.Ok
+                        Height: =30

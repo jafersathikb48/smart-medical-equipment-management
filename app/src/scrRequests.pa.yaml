@@ -1,0 +1,230 @@
+Screens:
+  scrRequests:
+    Properties:
+      Fill: =gblTheme.Bg
+      OnVisible: =If(IsBlank(locView), Set(locView, If(gblIsTech && !gblIsEngineer, "Mine", "Open")))
+    Children:
+      - conRoot_Req:
+          Control: GroupContainer@1.3.0
+          Variant: AutoLayout
+          Properties:
+            Width: =Parent.Width
+            Height: =Parent.Height
+            LayoutDirection: =LayoutDirection.Horizontal
+          Children:
+            - conNav_Req:
+                Control: GroupContainer@1.3.0
+                Variant: AutoLayout
+                Properties:
+                  Fill: =gblTheme.Navy
+                  Width: =If(App.Width < 900, 64, 220)
+                  FillPortions: =0
+                  LayoutDirection: =LayoutDirection.Vertical
+                  AlignInContainer: =AlignInContainer.Stretch
+                Children:
+                  - lblBrand_Req:
+                      Control: Label@2.5.1
+                      Properties:
+                        Text: =If(App.Width < 900, "SME", "Smart Medical Equipment")
+                        Color: =Color.White
+                        FontWeight: =FontWeight.Semibold
+                        Size: =13
+                        Height: =64
+                        PaddingLeft: =16
+                  - galNav_Req:
+                      Control: Gallery@2.15.0
+                      Variant: BrowseLayout_Vertical_OneTextVariant_ver5.0
+                      Properties:
+                        Items: =Filter(colNav, Show)
+                        FillPortions: =1
+                        TemplateSize: =48
+                        TemplatePadding: =0
+                        ShowScrollbar: =false
+                        TemplateFill: =If(ThisItem.Label = "Maintenance", gblTheme.NavyLight, Color.Transparent)
+                        OnSelect: =Navigate(ThisItem.Screen, ScreenTransition.None)
+                      Children:
+                        - icoNav_Req:
+                            Control: Classic/Icon@2.5.0
+                            Properties:
+                              Icon: =ThisItem.Icon
+                              Color: =Color.White
+                              X: =20
+                              Y: =14
+                              Width: =20
+                              Height: =20
+                              OnSelect: =Select(Parent)
+                        - lblNav_Req:
+                            Control: Label@2.5.1
+                            Properties:
+                              Text: =ThisItem.Label
+                              Visible: =App.Width >= 900
+                              Color: =Color.White
+                              X: =52
+                              Width: =Parent.TemplateWidth - 60
+                              Height: =Parent.TemplateHeight
+                              OnSelect: =Select(Parent)
+                  - lblUser_Req:
+                      Control: Label@2.5.1
+                      Properties:
+                        Text: =User().FullName & Char(10) & gblRoleLabel
+                        Visible: =App.Width >= 900
+                        Color: =ColorValue("#B8C7DA")
+                        Size: =10
+                        Height: =60
+                        PaddingLeft: =16
+            - conMain_Req:
+                Control: GroupContainer@1.3.0
+                Variant: AutoLayout
+                Properties:
+                  FillPortions: =1
+                  LayoutDirection: =LayoutDirection.Vertical
+                  PaddingTop: =20
+                  PaddingLeft: =24
+                  PaddingRight: =24
+                  PaddingBottom: =20
+                  LayoutGap: =12
+                Children:
+                  - conHead_Req:
+                      Control: GroupContainer@1.3.0
+                      Variant: AutoLayout
+                      Properties:
+                        Height: =44
+                        LayoutDirection: =LayoutDirection.Horizontal
+                        LayoutAlignItems: =LayoutAlignItems.Center
+                        LayoutGap: =10
+                      Children:
+                        - lblTitle_Req:
+                            Control: Label@2.5.1
+                            Properties:
+                              Text: ="Maintenance requests"
+                              Size: =20
+                              FontWeight: =FontWeight.Semibold
+                              Color: =gblTheme.Text
+                              FillPortions: =1
+                        - btnBreakdown_Req:
+                            Control: Classic/Button@2.2.0
+                            Properties:
+                              Text: ="Report breakdown"
+                              Fill: =gblTheme.Bad
+                              Color: =Color.White
+                              Width: =170
+                              OnSelect: |-
+                                =Navigate(scrRequestNew, ScreenTransition.None, {ctxPreset: Blank(), ctxPresetType: 'Request Type'.Breakdown})
+                        - btnWorkOrder_Req:
+                            Control: Classic/Button@2.2.0
+                            Properties:
+                              Text: ="New work order"
+                              Visible: =gblIsAdmin || gblIsEngineer
+                              Fill: =gblTheme.Teal
+                              Color: =Color.White
+                              Width: =150
+                              OnSelect: |-
+                                =Navigate(scrRequestNew, ScreenTransition.None, {ctxPreset: Blank(), ctxPresetType: 'Request Type'.Preventive})
+                  - conTabs_Req:
+                      Control: GroupContainer@1.3.0
+                      Variant: AutoLayout
+                      Properties:
+                        Height: =40
+                        LayoutDirection: =LayoutDirection.Horizontal
+                        LayoutGap: =8
+                      Children:
+                        - galTabs_Req:
+                            Control: Gallery@2.15.0
+                            Variant: BrowseLayout_Horizontal_TwoTextOneImageVariant_ver5.0
+                            Properties:
+                              Items: =Filter(["Open", "Mine", "Overdue", "Closed", "All"], Value <> "Mine" || !IsBlank(gblMyTech))
+                              TemplateSize: =100
+                              Width: =520
+                              TemplatePadding: =2
+                              ShowScrollbar: =false
+                              OnSelect: =Set(locView, ThisItem.Value)
+                            Children:
+                              - lblTab_Req:
+                                  Control: Label@2.5.1
+                                  Properties:
+                                    Text: =ThisItem.Value
+                                    Align: =Align.Center
+                                    Color: =If(locView = ThisItem.Value, Color.White, gblTheme.Text)
+                                    Fill: =If(locView = ThisItem.Value, gblTheme.Navy, gblTheme.Card)
+                                    BorderColor: =gblTheme.Border
+                                    BorderThickness: =1
+                                    Width: =Parent.TemplateWidth
+                                    Height: =34
+                                    OnSelect: =Select(Parent)
+                        - txtSearch_Req:
+                            Control: Classic/TextInput@2.3.2
+                            Properties:
+                              HintText: ="Search request number or title"
+                              Default: =""
+                              DelayOutput: =true
+                              FillPortions: =1
+                        - ddPriority_Req:
+                            Control: Classic/DropDown@2.3.1
+                            Properties:
+                              Items: |-
+                                =Table({Label: "All priorities", V: Blank()}, {Label: "Critical", V: Priority.Critical},
+                                    {Label: "High", V: Priority.High}, {Label: "Medium", V: Priority.Medium}, {Label: "Low", V: Priority.Low})
+                              Value: ="Label"
+                              Width: =160
+                  - galReq_Req:
+                      Control: Gallery@2.15.0
+                      Variant: BrowseLayout_Vertical_TwoTextOneImageVariant_ver5.0
+                      Properties:
+                        Items: |-
+                          =SortByColumns(
+                              Filter('Maintenance Requests',
+                                  Switch(locView,
+                                      "Open", Status in colOpenStatus,
+                                      "Mine", 'Assigned Technician'.Technician = gblMyTech.Technician && Status in colOpenStatus,
+                                      "Overdue", Status in colOpenStatus && 'Due Date' < Now(),
+                                      "Closed", !(Status in colOpenStatus),
+                                      true) &&
+                                  (IsBlank(txtSearch_Req.Text) || StartsWith('Request Number', txtSearch_Req.Text) || StartsWith(Title, txtSearch_Req.Text)) &&
+                                  (IsBlank(ddPriority_Req.Selected.V) || Priority = ddPriority_Req.Selected.V)
+                              ),
+                              "sme_reportedon", SortOrder.Descending)
+                        FillPortions: =1
+                        TemplateSize: =62
+                        Fill: =gblTheme.Card
+                        BorderColor: =gblTheme.Border
+                        BorderThickness: =1
+                        OnSelect: |-
+                          =Navigate(scrRequestDetail, ScreenTransition.None, {ctxRequest: ThisItem})
+                      Children:
+                        - recPri_Req:
+                            Control: Rectangle@2.3.0
+                            Properties:
+                              Fill: =Switch(ThisItem.Priority, Priority.Critical, gblTheme.Bad, Priority.High, gblTheme.Warn, Priority.Medium, gblTheme.Info, gblTheme.Muted)
+                              Width: =4
+                              Height: =Parent.TemplateHeight - 1
+                        - lblReqTitle_Req:
+                            Control: Label@2.5.1
+                            Properties:
+                              Text: =ThisItem.'Request Number' & "  ·  " & ThisItem.Title
+                              FontWeight: =FontWeight.Semibold
+                              Color: =gblTheme.Text
+                              X: =16
+                              Y: =8
+                              Width: =Parent.TemplateWidth - 200
+                        - lblReqInfo_Req:
+                            Control: Label@2.5.1
+                            Properties:
+                              Text: =ThisItem.Priority & " · " & ThisItem.'Request Type' & " · due " & Text(ThisItem.'Due Date', "dd mmm hh:mm") & " · " & Coalesce(ThisItem.'Assigned Technician'.'Full Name', "Unassigned") & If(ThisItem.'Escalation Level' > 0, " · escalated L" & ThisItem.'Escalation Level', "")
+                              Color: =If(ThisItem.'Due Date' < Now() && ThisItem.Status in colOpenStatus, gblTheme.Bad, gblTheme.Muted)
+                              Size: =10
+                              X: =16
+                              Y: =34
+                              Width: =Parent.TemplateWidth - 200
+                        - lblReqStatus_Req:
+                            Control: Label@2.5.1
+                            Properties:
+                              Text: =ThisItem.Status
+                              Align: =Align.Center
+                              Size: =9
+                              Color: =gblTheme.Navy
+                              Fill: =gblTheme.TealLight
+                              X: =Parent.TemplateWidth - 160
+                              Y: =18
+                              Width: =144
+                              Height: =26
+                              BorderRadius: =13

@@ -1,0 +1,141 @@
+// Smart Medical Equipment Management - DAX measures
+//
+// Model: see powerbi/semantic-model.md. Tables are the Dataverse tables loaded
+// through the Dataverse connector, with choice columns brought in as their
+// labels (Power Query step "Expand choice labels" in powerbi/queries.pq).
+// Every measure here has a Python twin in smem/kpis.py, and
+// docs/expected-kpis.md lists the values these should show for the sample data.
+//
+// Paste into a "Measures" table in Power BI Desktop (or Tabular Editor).
+
+// ---------------------------------------------------------------- equipment
+
+Total Equipment =
+CALCULATE ( COUNTROWS ( Equipment ), Equipment[Service Status] <> "Retired" )
+
+Available Equipment =
+CALCULATE ( COUNTROWS ( Equipment ), Equipment[Service Status] IN { "Available", "In Use" } )
+
+Under Maintenance =
+CALCULATE ( COUNTROWS ( Equipment ), Equipment[Service Status] = "Under Maintenance" )
+
+Out of Service =
+CALCULATE ( COUNTROWS ( Equipment ), Equipment[Service Status] = "Out of Service" )
+
+Availability Rate =
+DIVIDE ( [Available Equipment], [Total Equipment] )
+
+Under Warranty % =
+DIVIDE (
+    CALCULATE ( [Total Equipment], Equipment[Warranty Expiry] >= TODAY () ),
+    [Total Equipment]
+)
+
+// ---------------------------------------------------------------- requests
+
+Requests =
+CALCULATE (
+    COUNTROWS ( 'Maintenance Requests' ),
+    NOT 'Maintenance Requests'[Status] IN { "Cancelled", "Duplicate" }
+)
+
+Open Requests =
+CALCULATE (
+    COUNTROWS ( 'Maintenance Requests' ),
+    'Maintenance Requests'[Status] IN { "New", "Assigned", "In Progress", "Awaiting Parts", "Awaiting Approval" }
+)
+
+Completed Requests =
+CALCULATE ( COUNTROWS ( 'Maintenance Requests' ), 'Maintenance Requests'[Status] IN { "Completed", "Verified" } )
+
+Maintenance Completion Rate =
+DIVIDE ( [Completed Requests], [Requests] )
+
+Breakdowns =
+CALCULATE ( [Requests], 'Maintenance Requests'[Request Type] = "Breakdown" )
+
+Critical Alerts =
+CALCULATE (
+    [Open Requests],
+    FILTER (
+        'Maintenance Requests',
+        ( 'Maintenance Requests'[Request Type] = "Breakdown" && 'Maintenance Requests'[Priority] = "Critical" )
+            || 'Maintenance Requests'[Escalation Level] > 0
+    )
+)
+
+Overdue Requests =
+CALCULATE ( [Open Requests], 'Maintenance Requests'[Due Date] < NOW () )
+
+MTTR (h) =
+AVERAGEX (
+    FILTER (
+        'Maintenance Requests',
+        'Maintenance Requests'[Request Type] = "Breakdown" && NOT ISBLANK ( 'Maintenance Requests'[Completed On] )
+    ),
+    DATEDIFF ( 'Maintenance Requests'[Reported On], 'Maintenance Requests'[Completed On], MINUTE ) / 60
+)
+
+// Breakdowns per month uses 'Date'[Month] on the axis (relationship on Reported On).
+Breakdowns 3M Avg =
+AVERAGEX ( DATESINPERIOD ( 'Date'[Date], MAX ( 'Date'[Date] ), -3, MONTH ), [Breakdowns] )
+
+// ---------------------------------------------------------------- preventive maintenance
+
+PM Due =
+CALCULATE (
+    [Requests],
+    'Maintenance Requests'[Request Type] = "Preventive",
+    'Maintenance Requests'[Due Date] <= NOW ()
+)
+
+PM On Time =
+CALCULATE (
+    [PM Due],
+    FILTER (
+        'Maintenance Requests',
+        NOT ISBLANK ( 'Maintenance Requests'[Completed On] )
+            && 'Maintenance Requests'[Completed On] <= 'Maintenance Requests'[Due Date]
+    )
+)
+
+PM Compliance =
+IF ( [PM Due] = 0, 1, DIVIDE ( [PM On Time], [PM Due] ) )
+
+Overdue PM =
+CALCULATE (
+    COUNTROWS ( 'Maintenance Schedules' ),
+    'Maintenance Schedules'[Active] = TRUE (),
+    'Maintenance Schedules'[Next Due] < TODAY ()
+)
+
+// ---------------------------------------------------------------- cost
+
+Maintenance Expenditure =
+CALCULATE ( SUM ( 'Repair Costs'[Amount] ), 'Repair Costs'[Approval Status] IN { "Approved", "Not Required" } )
+
+Pending Approval Amount =
+CALCULATE ( SUM ( 'Repair Costs'[Amount] ), 'Repair Costs'[Approval Status] = "Pending" )
+
+Cost per Breakdown =
+DIVIDE (
+    CALCULATE ( [Maintenance Expenditure], 'Maintenance Requests'[Request Type] = "Breakdown" ),
+    [Breakdowns]
+)
+
+// ---------------------------------------------------------------- technicians
+
+// Uses the active relationship 'Maintenance Requests'[Assigned Technician] -> Technicians[Technician].
+Technician Open Assignments =
+[Open Requests]
+
+Technician Utilisation =
+DIVIDE ( [Technician Open Assignments], SUM ( Technicians[Max Open Assignments] ) )
+
+// ---------------------------------------------------------------- formatting helpers
+
+Availability Colour =
+SWITCH ( TRUE (), [Availability Rate] >= 0.9, "#1E8E3E", [Availability Rate] >= 0.8, "#C77700", "#C62828" )
+
+Last Refresh =
+"Data as of " & FORMAT ( MAX ( 'Maintenance Requests'[Modified On] ), "dd mmm yyyy hh:nn" )

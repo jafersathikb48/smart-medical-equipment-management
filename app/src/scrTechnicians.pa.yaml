@@ -1,0 +1,171 @@
+Screens:
+  scrTechnicians:
+    Properties:
+      Fill: =gblTheme.Bg
+      # Technicians themselves land here from their profile link; leads see everyone.
+    Children:
+      - conRoot_Tech:
+          Control: GroupContainer@1.3.0
+          Variant: AutoLayout
+          Properties:
+            Width: =Parent.Width
+            Height: =Parent.Height
+            LayoutDirection: =LayoutDirection.Horizontal
+          Children:
+            - conNav_Tech:
+                Control: GroupContainer@1.3.0
+                Variant: AutoLayout
+                Properties:
+                  Fill: =gblTheme.Navy
+                  Width: =If(App.Width < 900, 64, 220)
+                  FillPortions: =0
+                  LayoutDirection: =LayoutDirection.Vertical
+                  AlignInContainer: =AlignInContainer.Stretch
+                Children:
+                  - lblBrand_Tech:
+                      Control: Label@2.5.1
+                      Properties:
+                        Text: =If(App.Width < 900, "SME", "Smart Medical Equipment")
+                        Color: =Color.White
+                        FontWeight: =FontWeight.Semibold
+                        Size: =13
+                        Height: =64
+                        PaddingLeft: =16
+                  - galNav_Tech:
+                      Control: Gallery@2.15.0
+                      Variant: BrowseLayout_Vertical_OneTextVariant_ver5.0
+                      Properties:
+                        Items: =Filter(colNav, Show)
+                        FillPortions: =1
+                        TemplateSize: =48
+                        TemplatePadding: =0
+                        ShowScrollbar: =false
+                        TemplateFill: =If(ThisItem.Label = "Technicians", gblTheme.NavyLight, Color.Transparent)
+                        OnSelect: =Navigate(ThisItem.Screen, ScreenTransition.None)
+                      Children:
+                        - icoNav_Tech:
+                            Control: Classic/Icon@2.5.0
+                            Properties:
+                              Icon: =ThisItem.Icon
+                              Color: =Color.White
+                              X: =20
+                              Y: =14
+                              Width: =20
+                              Height: =20
+                              OnSelect: =Select(Parent)
+                        - lblNav_Tech:
+                            Control: Label@2.5.1
+                            Properties:
+                              Text: =ThisItem.Label
+                              Visible: =App.Width >= 900
+                              Color: =Color.White
+                              X: =52
+                              Width: =Parent.TemplateWidth - 60
+                              Height: =Parent.TemplateHeight
+                              OnSelect: =Select(Parent)
+                  - lblUser_Tech:
+                      Control: Label@2.5.1
+                      Properties:
+                        Text: =User().FullName & Char(10) & gblRoleLabel
+                        Visible: =App.Width >= 900
+                        Color: =ColorValue("#B8C7DA")
+                        Size: =10
+                        Height: =60
+                        PaddingLeft: =16
+            - conMain_Tech:
+                Control: GroupContainer@1.3.0
+                Variant: AutoLayout
+                Properties:
+                  FillPortions: =1
+                  LayoutDirection: =LayoutDirection.Vertical
+                  PaddingTop: =20
+                  PaddingLeft: =24
+                  PaddingRight: =24
+                  PaddingBottom: =20
+                  LayoutGap: =12
+                Children:
+                  - lblTitle_Tech:
+                      Control: Label@2.5.1
+                      Properties:
+                        Text: ="Technicians and workload"
+                        Size: =20
+                        FontWeight: =FontWeight.Semibold
+                        Color: =gblTheme.Text
+                        Height: =40
+                  - txtSearch_Tech:
+                      Control: Classic/TextInput@2.3.2
+                      Properties:
+                        HintText: ="Search technician"
+                        Default: =""
+                        Width: =320
+                  - galTech_Tech:
+                      Control: Gallery@2.15.0
+                      Variant: BrowseLayout_Vertical_TwoTextOneImageVariant_ver5.0
+                      Properties:
+                        Items: =SortByColumns(Filter(Technicians, StartsWith('Full Name', txtSearch_Tech.Text)), "sme_openassignments", SortOrder.Descending)
+                        FillPortions: =1
+                        TemplateSize: =70
+                        Fill: =gblTheme.Card
+                        BorderColor: =gblTheme.Border
+                        BorderThickness: =1
+                      Children:
+                        - lblTechName_Tech:
+                            Control: Label@2.5.1
+                            Properties:
+                              Text: =ThisItem.'Full Name' & "  ·  " & ThisItem.'Employee ID' & "  ·  " & ThisItem.'Certification Level'
+                              FontWeight: =FontWeight.Semibold
+                              Color: =gblTheme.Text
+                              X: =16
+                              Y: =8
+                              Width: =Parent.TemplateWidth * 0.55
+                        - lblTechSkills_Tech:
+                            Control: Label@2.5.1
+                            Properties:
+                              Text: |-
+                                ="Primary: " & ThisItem.'Primary Skill' & "  ·  Also: " & Concat(ThisItem.'Secondary Skills', Value, ", ") & "  ·  " & ThisItem.Email
+                              Color: =gblTheme.Muted
+                              Size: =10
+                              X: =16
+                              Y: =36
+                              Width: =Parent.TemplateWidth * 0.55
+                        # Workload bar: open assignments against the technician's maximum.
+                        - recLoadBg_Tech:
+                            Control: Rectangle@2.3.0
+                            Properties:
+                              Fill: =gblTheme.Bg
+                              X: =Parent.TemplateWidth * 0.58
+                              Y: =28
+                              Width: =Parent.TemplateWidth * 0.22
+                              Height: =12
+                        - recLoad_Tech:
+                            Control: Rectangle@2.3.0
+                            Properties:
+                              Fill: =If(ThisItem.'Open Assignments' >= ThisItem.'Max Open Assignments', gblTheme.Bad, ThisItem.'Open Assignments' / ThisItem.'Max Open Assignments' > 0.7, gblTheme.Warn, gblTheme.Teal)
+                              X: =Parent.TemplateWidth * 0.58
+                              Y: =28
+                              Width: =Parent.TemplateWidth * 0.22 * Min(1, ThisItem.'Open Assignments' / ThisItem.'Max Open Assignments')
+                              Height: =12
+                        - lblLoad_Tech:
+                            Control: Label@2.5.1
+                            Properties:
+                              Text: =ThisItem.'Open Assignments' & " / " & ThisItem.'Max Open Assignments' & " open"
+                              Size: =10
+                              Color: =gblTheme.Muted
+                              X: =Parent.TemplateWidth * 0.58
+                              Y: =42
+                              Width: =160
+                        - tglShift_Tech:
+                            Control: Classic/Toggle@2.1.0
+                            Properties:
+                              Default: =ThisItem.'On Shift'
+                              TrueText: ="On shift"
+                              FalseText: ="Off shift"
+                              # A technician may switch their own shift; leads may switch anyone's.
+                              DisplayMode: =If(gblIsAdmin || gblIsEngineer || ThisItem.Email = User().Email, DisplayMode.Edit, DisplayMode.View)
+                              X: =Parent.TemplateWidth - 170
+                              Y: =20
+                              Width: =150
+                              OnChange: |-
+                                =If(Self.Value <> ThisItem.'On Shift',
+                                    IfError(Patch(Technicians, ThisItem, {'On Shift': Self.Value}),
+                                        Notify("Could not change shift: " & FirstError.Message, NotificationType.Error); Reset(Self)))

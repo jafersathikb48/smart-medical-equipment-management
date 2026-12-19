@@ -1,0 +1,25 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.10", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - run: pip install -r requirements.txt
+      - name: Regenerate outputs and check they are committed
+        run: |
+          python flows/build_flows.py
+          python scripts/build_schema_docs.py
+          git diff --exit-code flows/definitions docs/data-model.md
+      - run: python -m pytest -q

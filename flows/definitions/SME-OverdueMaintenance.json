@@ -1,0 +1,646 @@
+{
+  "name": "SME-OverdueMaintenance",
+  "description": "Daily at 07:00: emails technicians and managers about overdue requests and the biomedical lead about overdue PM schedules.",
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "sme_DataverseConnection"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      },
+      "shared_office365": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "sme_OutlookConnection"
+        },
+        "api": {
+          "name": "shared_office365"
+        }
+      },
+      "shared_teams": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "sme_TeamsConnection"
+        },
+        "api": {
+          "name": "shared_teams"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        },
+        "sme_BiomedLeadEmail (sme_BiomedLeadEmail)": {
+          "defaultValue": "biomed.lead@contosohospital.example",
+          "type": "String",
+          "metadata": {
+            "schemaName": "sme_BiomedLeadEmail",
+            "description": "Biomedical engineering lead mailbox"
+          }
+        },
+        "sme_TeamsGroupId (sme_TeamsGroupId)": {
+          "defaultValue": "",
+          "type": "String",
+          "metadata": {
+            "schemaName": "sme_TeamsGroupId",
+            "description": "Microsoft 365 group ID of the Biomedical Engineering team"
+          }
+        },
+        "sme_TeamsChannelId (sme_TeamsChannelId)": {
+          "defaultValue": "",
+          "type": "String",
+          "metadata": {
+            "schemaName": "sme_TeamsChannelId",
+            "description": "Channel ID for alerts"
+          }
+        }
+      },
+      "triggers": {
+        "Recurrence": {
+          "type": "Recurrence",
+          "recurrence": {
+            "frequency": "Day",
+            "interval": 1,
+            "timeZone": "India Standard Time",
+            "schedule": {
+              "hours": [
+                "7"
+              ],
+              "minutes": [
+                0
+              ]
+            }
+          }
+        }
+      },
+      "actions": {
+        "Try": {
+          "type": "Scope",
+          "actions": {
+            "List_overdue_requests": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "sme_maintenancerequests",
+                  "$filter": "Microsoft.Dynamics.CRM.In(PropertyName='sme_status',PropertyValues=['100000000','100000001','100000002','100000003','100000004']) and sme_duedate lt @{utcNow()}",
+                  "$select": "sme_requestnumber,sme_title,sme_duedate,sme_status",
+                  "$orderby": "sme_duedate asc"
+                },
+                "authentication": "@parameters('$authentication')",
+                "retryPolicy": {
+                  "type": "exponential",
+                  "count": 4,
+                  "interval": "PT10S",
+                  "minimumInterval": "PT5S",
+                  "maximumInterval": "PT1H"
+                }
+              },
+              "runAfter": {}
+            },
+            "For_each_overdue": {
+              "type": "Foreach",
+              "foreach": "@outputs('List_overdue_requests')?['body/value']",
+              "actions": {
+                "Notify_one": {
+                  "type": "Scope",
+                  "actions": {
+                    "Get_details": {
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "host": {
+                          "connectionName": "shared_commondataserviceforapps",
+                          "operationId": "GetItem",
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                        },
+                        "parameters": {
+                          "entityName": "sme_maintenancerequests",
+                          "recordId": "@items('For_each_overdue')?['sme_maintenancerequestid']",
+                          "$expand": "sme_assignedtechnician($select=sme_name,sme_email),sme_equipment($select=sme_name;$expand=sme_department($select=sme_manageremail))"
+                        },
+                        "authentication": "@parameters('$authentication')",
+                        "retryPolicy": {
+                          "type": "exponential",
+                          "count": 4,
+                          "interval": "PT10S",
+                          "minimumInterval": "PT5S",
+                          "maximumInterval": "PT1H"
+                        }
+                      },
+                      "runAfter": {}
+                    },
+                    "Find_sent": {
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "host": {
+                          "connectionName": "shared_commondataserviceforapps",
+                          "operationId": "ListRecords",
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                        },
+                        "parameters": {
+                          "entityName": "sme_notifications",
+                          "$filter": "sme_dedupekey eq 'OVERDUE|@{items('For_each_overdue')?['sme_maintenancerequestid']}|@{formatDateTime(utcNow(), 'yyyy-MM-dd')}'",
+                          "$select": "sme_notificationid",
+                          "$top": 1
+                        },
+                        "authentication": "@parameters('$authentication')",
+                        "retryPolicy": {
+                          "type": "exponential",
+                          "count": 4,
+                          "interval": "PT10S",
+                          "minimumInterval": "PT5S",
+                          "maximumInterval": "PT1H"
+                        }
+                      },
+                      "runAfter": {
+                        "Get_details": [
+                          "Succeeded"
+                        ]
+                      }
+                    },
+                    "If_not_sent_yet": {
+                      "type": "If",
+                      "expression": {
+                        "equals": [
+                          "@length(outputs('Find_sent')?['body/value'])",
+                          0
+                        ]
+                      },
+                      "actions": {
+                        "Claim_notification": {
+                          "type": "OpenApiConnection",
+                          "inputs": {
+                            "host": {
+                              "connectionName": "shared_commondataserviceforapps",
+                              "operationId": "CreateRecord",
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                            },
+                            "parameters": {
+                              "entityName": "sme_notifications",
+                              "item/sme_name": "Overdue: @{items('For_each_overdue')?['sme_requestnumber']}",
+                              "item/sme_dedupekey": "OVERDUE|@{items('For_each_overdue')?['sme_maintenancerequestid']}|@{formatDateTime(utcNow(), 'yyyy-MM-dd')}",
+                              "item/sme_type": 100000004,
+                              "item/sme_channel": 100000000,
+                              "item/sme_status": 100000000,
+                              "item/sme_recipient": "@{coalesce(outputs('Get_details')?['body/sme_assignedtechnician']?['sme_email'], parameters('sme_BiomedLeadEmail (sme_BiomedLeadEmail)'))}",
+                              "item/sme_relatedrequest@odata.bind": "/sme_maintenancerequests(@{items('For_each_overdue')?['sme_maintenancerequestid']})"
+                            },
+                            "authentication": "@parameters('$authentication')",
+                            "retryPolicy": {
+                              "type": "none"
+                            }
+                          },
+                          "runAfter": {}
+                        },
+                        "Email_overdue": {
+                          "type": "OpenApiConnection",
+                          "inputs": {
+                            "host": {
+                              "connectionName": "shared_office365",
+                              "operationId": "SendEmailV2",
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365"
+                            },
+                            "parameters": {
+                              "emailMessage/To": "@{coalesce(outputs('Get_details')?['body/sme_assignedtechnician']?['sme_email'], parameters('sme_BiomedLeadEmail (sme_BiomedLeadEmail)'))};@{outputs('Get_details')?['body/sme_equipment']?['sme_department']?['sme_manageremail']}",
+                              "emailMessage/Subject": "Overdue: @{items('For_each_overdue')?['sme_requestnumber']} @{items('For_each_overdue')?['sme_title']}",
+                              "emailMessage/Body": "<p>This request was due @{formatDateTime(items('For_each_overdue')?['sme_duedate'], 'dd MMM yyyy HH:mm')} UTC and is still @{items('For_each_overdue')?['sme_status@OData.Community.Display.V1.FormattedValue']}.</p>",
+                              "emailMessage/Importance": "Normal"
+                            },
+                            "authentication": "@parameters('$authentication')",
+                            "retryPolicy": {
+                              "type": "exponential",
+                              "count": 4,
+                              "interval": "PT10S",
+                              "minimumInterval": "PT5S",
+                              "maximumInterval": "PT1H"
+                            }
+                          },
+                          "runAfter": {
+                            "Claim_notification": [
+                              "Succeeded"
+                            ]
+                          }
+                        },
+                        "Mark_sent": {
+                          "type": "OpenApiConnection",
+                          "inputs": {
+                            "host": {
+                              "connectionName": "shared_commondataserviceforapps",
+                              "operationId": "UpdateRecord",
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                            },
+                            "parameters": {
+                              "entityName": "sme_notifications",
+                              "recordId": "@outputs('Claim_notification')?['body/sme_notificationid']",
+                              "item/sme_status": 100000001,
+                              "item/sme_senton": "@{utcNow()}"
+                            },
+                            "authentication": "@parameters('$authentication')",
+                            "retryPolicy": {
+                              "type": "exponential",
+                              "count": 4,
+                              "interval": "PT10S",
+                              "minimumInterval": "PT5S",
+                              "maximumInterval": "PT1H"
+                            }
+                          },
+                          "runAfter": {
+                            "Email_overdue": [
+                              "Succeeded"
+                            ]
+                          }
+                        }
+                      },
+                      "else": {
+                        "actions": {}
+                      },
+                      "runAfter": {
+                        "Find_sent": [
+                          "Succeeded"
+                        ]
+                      }
+                    }
+                  },
+                  "runAfter": {}
+                },
+                "Log_item_error": {
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps",
+                      "operationId": "CreateRecord",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "sme_auditlogs",
+                      "item/sme_name": "Overdue notice failed for @{items('For_each_overdue')?['sme_requestnumber']}",
+                      "item/sme_eventtype": 100000004,
+                      "item/sme_severity": 100000001,
+                      "item/sme_tablename": "",
+                      "item/sme_recordid": "",
+                      "item/sme_actor": "@{workflow()?['tags']?['flowDisplayName']}",
+                      "item/sme_details": "@{string(result('Notify_one'))}",
+                      "item/sme_flowname": "@{workflow()?['tags']?['flowDisplayName']}",
+                      "item/sme_flowrunid": "@{workflow()?['run']?['name']}",
+                      "item/sme_occurredon": "@{utcNow()}"
+                    },
+                    "authentication": "@parameters('$authentication')",
+                    "retryPolicy": {
+                      "type": "exponential",
+                      "count": 4,
+                      "interval": "PT10S",
+                      "minimumInterval": "PT5S",
+                      "maximumInterval": "PT1H"
+                    }
+                  },
+                  "runAfter": {
+                    "Notify_one": [
+                      "Failed",
+                      "TimedOut"
+                    ]
+                  }
+                }
+              },
+              "runAfter": {
+                "List_overdue_requests": [
+                  "Succeeded"
+                ]
+              },
+              "runtimeConfiguration": {
+                "concurrency": {
+                  "repetitions": 5
+                }
+              }
+            },
+            "List_overdue_pm": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "sme_maintenanceschedules",
+                  "$filter": "sme_isactive eq true and sme_nextdue lt @{formatDateTime(utcNow(), 'yyyy-MM-dd')}",
+                  "$select": "sme_name,sme_nextdue",
+                  "$orderby": "sme_nextdue asc"
+                },
+                "authentication": "@parameters('$authentication')",
+                "retryPolicy": {
+                  "type": "exponential",
+                  "count": 4,
+                  "interval": "PT10S",
+                  "minimumInterval": "PT5S",
+                  "maximumInterval": "PT1H"
+                }
+              },
+              "runAfter": {}
+            },
+            "Overdue_pm_table": {
+              "type": "Table",
+              "runAfter": {
+                "List_overdue_pm": [
+                  "Succeeded"
+                ]
+              },
+              "inputs": {
+                "from": "@outputs('List_overdue_pm')?['body/value']",
+                "format": "HTML",
+                "columns": [
+                  {
+                    "header": "Schedule",
+                    "value": "@item()?['sme_name']"
+                  },
+                  {
+                    "header": "Was due",
+                    "value": "@item()?['sme_nextdue']"
+                  }
+                ]
+              }
+            },
+            "Send_pm_digest_if_any": {
+              "type": "If",
+              "expression": {
+                "greater": [
+                  "@length(outputs('List_overdue_pm')?['body/value'])",
+                  0
+                ]
+              },
+              "actions": {
+                "Claim_notification_digest": {
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps",
+                      "operationId": "CreateRecord",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "sme_notifications",
+                      "item/sme_name": "Overdue preventive maintenance digest",
+                      "item/sme_dedupekey": "OVERDUEPM|all|@{formatDateTime(utcNow(), 'yyyy-MM-dd')}",
+                      "item/sme_type": 100000004,
+                      "item/sme_channel": 100000000,
+                      "item/sme_status": 100000000,
+                      "item/sme_recipient": "@{parameters('sme_BiomedLeadEmail (sme_BiomedLeadEmail)')}"
+                    },
+                    "authentication": "@parameters('$authentication')",
+                    "retryPolicy": {
+                      "type": "none"
+                    }
+                  },
+                  "runAfter": {}
+                },
+                "Stop_if_already_sent_digest": {
+                  "type": "If",
+                  "expression": {
+                    "or": [
+                      {
+                        "equals": [
+                          "@outputs('Claim_notification_digest')?['statusCode']",
+                          412
+                        ]
+                      },
+                      {
+                        "equals": [
+                          "@outputs('Claim_notification_digest')?['statusCode']",
+                          409
+                        ]
+                      },
+                      {
+                        "contains": [
+                          "@string(outputs('Claim_notification_digest')?['body'])",
+                          "0x80060892"
+                        ]
+                      }
+                    ]
+                  },
+                  "actions": {
+                    "Already_sent_for_this_event_digest": {
+                      "type": "Terminate",
+                      "inputs": {
+                        "runStatus": "Succeeded"
+                      },
+                      "runAfter": {}
+                    }
+                  },
+                  "else": {
+                    "actions": {
+                      "Claim_failed_for_another_reason_digest": {
+                        "type": "Terminate",
+                        "inputs": {
+                          "runStatus": "Failed",
+                          "runError": {
+                            "code": "SMEFlowError",
+                            "message": "Could not create the notification row"
+                          }
+                        },
+                        "runAfter": {}
+                      }
+                    }
+                  },
+                  "runAfter": {
+                    "Claim_notification_digest": [
+                      "Failed"
+                    ]
+                  }
+                },
+                "Email_pm_digest": {
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_office365",
+                      "operationId": "SendEmailV2",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365"
+                    },
+                    "parameters": {
+                      "emailMessage/To": "@{parameters('sme_BiomedLeadEmail (sme_BiomedLeadEmail)')}",
+                      "emailMessage/Subject": "@{length(outputs('List_overdue_pm')?['body/value'])} preventive maintenance schedules are overdue",
+                      "emailMessage/Body": "<p>These schedules are past their due date and need a work order:</p>@{body('Overdue_pm_table')}",
+                      "emailMessage/Importance": "Normal"
+                    },
+                    "authentication": "@parameters('$authentication')",
+                    "retryPolicy": {
+                      "type": "exponential",
+                      "count": 4,
+                      "interval": "PT10S",
+                      "minimumInterval": "PT5S",
+                      "maximumInterval": "PT1H"
+                    }
+                  },
+                  "runAfter": {
+                    "Claim_notification_digest": [
+                      "Succeeded"
+                    ]
+                  }
+                },
+                "Mark_digest_sent": {
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps",
+                      "operationId": "UpdateRecord",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "sme_notifications",
+                      "recordId": "@outputs('Claim_notification_digest')?['body/sme_notificationid']",
+                      "item/sme_status": 100000001,
+                      "item/sme_senton": "@{utcNow()}"
+                    },
+                    "authentication": "@parameters('$authentication')",
+                    "retryPolicy": {
+                      "type": "exponential",
+                      "count": 4,
+                      "interval": "PT10S",
+                      "minimumInterval": "PT5S",
+                      "maximumInterval": "PT1H"
+                    }
+                  },
+                  "runAfter": {
+                    "Email_pm_digest": [
+                      "Succeeded"
+                    ]
+                  }
+                }
+              },
+              "else": {
+                "actions": {}
+              },
+              "runAfter": {
+                "Overdue_pm_table": [
+                  "Succeeded"
+                ]
+              }
+            }
+          },
+          "runAfter": {}
+        },
+        "Catch": {
+          "type": "Scope",
+          "actions": {
+            "Failed_actions": {
+              "type": "Query",
+              "inputs": {
+                "from": "@result('Try')",
+                "where": "@equals(item()?['status'], 'Failed')"
+              },
+              "runAfter": {}
+            },
+            "Log_error": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "CreateRecord",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "sme_auditlogs",
+                  "item/sme_name": "SME-OverdueMaintenance: run failed",
+                  "item/sme_eventtype": 100000004,
+                  "item/sme_severity": 100000002,
+                  "item/sme_tablename": "",
+                  "item/sme_recordid": "",
+                  "item/sme_actor": "@{workflow()?['tags']?['flowDisplayName']}",
+                  "item/sme_details": "@{string(body('Failed_actions'))}",
+                  "item/sme_flowname": "@{workflow()?['tags']?['flowDisplayName']}",
+                  "item/sme_flowrunid": "@{workflow()?['run']?['name']}",
+                  "item/sme_occurredon": "@{utcNow()}"
+                },
+                "authentication": "@parameters('$authentication')",
+                "retryPolicy": {
+                  "type": "exponential",
+                  "count": 4,
+                  "interval": "PT10S",
+                  "minimumInterval": "PT5S",
+                  "maximumInterval": "PT1H"
+                }
+              },
+              "runAfter": {
+                "Failed_actions": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Alert_team": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_teams",
+                  "operationId": "PostMessageToConversation",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_teams"
+                },
+                "parameters": {
+                  "poster": "Flow bot",
+                  "location": "Channel",
+                  "body/recipient/groupId": "@parameters('sme_TeamsGroupId (sme_TeamsGroupId)')",
+                  "body/recipient/channelId": "@parameters('sme_TeamsChannelId (sme_TeamsChannelId)')",
+                  "body/messageBody": "<b>SME-OverdueMaintenance</b> failed. Run @{workflow()?['run']?['name']}. Details are in Audit Logs."
+                },
+                "authentication": "@parameters('$authentication')",
+                "retryPolicy": {
+                  "type": "exponential",
+                  "count": 4,
+                  "interval": "PT10S",
+                  "minimumInterval": "PT5S",
+                  "maximumInterval": "PT1H"
+                }
+              },
+              "runAfter": {
+                "Log_error": [
+                  "Succeeded",
+                  "Failed"
+                ]
+              }
+            },
+            "End_as_failed": {
+              "type": "Terminate",
+              "inputs": {
+                "runStatus": "Failed",
+                "runError": {
+                  "code": "SMEFlowError",
+                  "message": "SME-OverdueMaintenance failed; see Audit Logs"
+                }
+              },
+              "runAfter": {
+                "Alert_team": [
+                  "Succeeded",
+                  "Failed",
+                  "Skipped"
+                ]
+              }
+            }
+          },
+          "runAfter": {
+            "Try": [
+              "Failed",
+              "TimedOut"
+            ]
+          }
+        }
+      },
+      "outputs": {}
+    },
+    "templateName": ""
+  },
+  "schemaVersion": "1.0.0.0"
+}

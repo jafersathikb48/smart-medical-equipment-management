@@ -1,0 +1,287 @@
+Screens:
+  scrApprovals:
+    Properties:
+      Fill: =gblTheme.Bg
+      OnVisible: |-
+        =UpdateContext({ctxSel: Blank()})
+    Children:
+      - conRoot_Apr:
+          Control: GroupContainer@1.3.0
+          Variant: AutoLayout
+          Properties:
+            Width: =Parent.Width
+            Height: =Parent.Height
+            LayoutDirection: =LayoutDirection.Horizontal
+          Children:
+            - conNav_Apr:
+                Control: GroupContainer@1.3.0
+                Variant: AutoLayout
+                Properties:
+                  Fill: =gblTheme.Navy
+                  Width: =If(App.Width < 900, 64, 220)
+                  FillPortions: =0
+                  LayoutDirection: =LayoutDirection.Vertical
+                  AlignInContainer: =AlignInContainer.Stretch
+                Children:
+                  - lblBrand_Apr:
+                      Control: Label@2.5.1
+                      Properties:
+                        Text: =If(App.Width < 900, "SME", "Smart Medical Equipment")
+                        Color: =Color.White
+                        FontWeight: =FontWeight.Semibold
+                        Size: =13
+                        Height: =64
+                        PaddingLeft: =16
+                  - galNav_Apr:
+                      Control: Gallery@2.15.0
+                      Variant: BrowseLayout_Vertical_OneTextVariant_ver5.0
+                      Properties:
+                        Items: =Filter(colNav, Show)
+                        FillPortions: =1
+                        TemplateSize: =48
+                        TemplatePadding: =0
+                        ShowScrollbar: =false
+                        TemplateFill: =If(ThisItem.Label = "Approvals", gblTheme.NavyLight, Color.Transparent)
+                        OnSelect: =Navigate(ThisItem.Screen, ScreenTransition.None)
+                      Children:
+                        - icoNav_Apr:
+                            Control: Classic/Icon@2.5.0
+                            Properties:
+                              Icon: =ThisItem.Icon
+                              Color: =Color.White
+                              X: =20
+                              Y: =14
+                              Width: =20
+                              Height: =20
+                              OnSelect: =Select(Parent)
+                        - lblNav_Apr:
+                            Control: Label@2.5.1
+                            Properties:
+                              Text: =ThisItem.Label
+                              Visible: =App.Width >= 900
+                              Color: =Color.White
+                              X: =52
+                              Width: =Parent.TemplateWidth - 60
+                              Height: =Parent.TemplateHeight
+                              OnSelect: =Select(Parent)
+                  - lblUser_Apr:
+                      Control: Label@2.5.1
+                      Properties:
+                        Text: =User().FullName & Char(10) & gblRoleLabel
+                        Visible: =App.Width >= 900
+                        Color: =ColorValue("#B8C7DA")
+                        Size: =10
+                        Height: =60
+                        PaddingLeft: =16
+            - conMain_Apr:
+                Control: GroupContainer@1.3.0
+                Variant: AutoLayout
+                Properties:
+                  FillPortions: =1
+                  LayoutDirection: =LayoutDirection.Vertical
+                  PaddingTop: =20
+                  PaddingLeft: =24
+                  PaddingRight: =24
+                  PaddingBottom: =20
+                  LayoutGap: =12
+                  LayoutOverflowY: =LayoutOverflow.Scroll
+                Children:
+                  - lblTitle_Apr:
+                      Control: Label@2.5.1
+                      Properties:
+                        Text: ="Approvals"
+                        Size: =20
+                        FontWeight: =FontWeight.Semibold
+                        Color: =gblTheme.Text
+                        Height: =40
+                  - lblHelp_Apr:
+                      Control: Label@2.5.1
+                      Properties:
+                        Text: ="Approvers also get each request in Outlook and Teams. The first answer, here or there, is the one that counts; requests not answered in time move to the next approver."
+                        Color: =gblTheme.Muted
+                        AutoHeight: =true
+                  # New replacement request, opened from an equipment record.
+                  - conRepl_Apr:
+                      Control: GroupContainer@1.3.0
+                      Variant: AutoLayout
+                      Properties:
+                        Visible: =!IsBlank(ctxNewReplacement)
+                        Fill: =gblTheme.Card
+                        BorderColor: =gblTheme.Teal
+                        BorderThickness: =2
+                        LayoutDirection: =LayoutDirection.Horizontal
+                        LayoutWrap: =true
+                        LayoutGap: =10
+                        PaddingTop: =12
+                        PaddingLeft: =12
+                        PaddingRight: =12
+                        PaddingBottom: =12
+                        AutoHeight: =true
+                      Children:
+                        - lblRepl_Apr:
+                            Control: Label@2.5.1
+                            Properties:
+                              Text: ="Replacement request for " & ctxNewReplacement.'Display Name' & " (" & ctxNewReplacement.'Equipment ID' & ", purchased " & Text(ctxNewReplacement.'Purchase Date', "yyyy") & ")"
+                              FontWeight: =FontWeight.Semibold
+                              Width: =800
+                        - txtReplAmount_Apr:
+                            Control: Classic/TextInput@2.3.2
+                            Properties:
+                              HintText: ="Estimated replacement cost *"
+                              Format: =TextFormat.Number
+                              Default: =""
+                              Width: =220
+                        - txtReplWhy_Apr:
+                            Control: Classic/TextInput@2.3.2
+                            Properties:
+                              HintText: |-
+                                ="Justification: age, breakdown history, parts availability (at least 20 characters) *"
+                              Mode: =TextMode.MultiLine
+                              Default: =""
+                              Width: =560
+                              Height: =70
+                        - btnReplSubmit_Apr:
+                            Control: Classic/Button@2.2.0
+                            Properties:
+                              Text: ="Submit for approval"
+                              Fill: =gblTheme.Teal
+                              Color: =Color.White
+                              Width: =190
+                              OnSelect: |-
+                                =If(IsBlank(txtReplAmount_Apr.Text) || Value(txtReplAmount_Apr.Text) <= 0, Notify("Enter the estimated cost.", NotificationType.Warning),
+                                    Len(Trim(txtReplWhy_Apr.Text)) < 20, Notify("The justification needs at least 20 characters.", NotificationType.Warning),
+                                    !IsBlank(LookUp('Approval Records', Equipment.Equipment = ctxNewReplacement.Equipment && 'Approval Type' = 'Approval Type'.Replacement &&
+                                        (Status = 'Approval Status'.Pending || Status = 'Approval Status'.Escalated))),
+                                        Notify("A replacement request for this device is already waiting for approval.", NotificationType.Warning),
+                                    IfError(
+                                        Patch('Approval Records', Defaults('Approval Records'), {Title: "Replacement - " & ctxNewReplacement.'Display Name',
+                                            'Approval Type': 'Approval Type'.Replacement, Status: 'Approval Status'.Pending, Amount: Value(txtReplAmount_Apr.Text),
+                                            Justification: Trim(txtReplWhy_Apr.Text), Equipment: ctxNewReplacement, 'Requested By': gblMe,
+                                            'Requested On': Now(), 'Respond By': DateAdd(Now(), 48, TimeUnit.Hours), 'Escalation Level': 0}),
+                                        Notify("Could not submit: " & FirstError.Message, NotificationType.Error),
+                                        Notify("Sent for approval.", NotificationType.Success); Set(ctxNewReplacement, Blank())))
+                  - ddFilter_Apr:
+                      Control: Classic/DropDown@2.3.1
+                      Properties:
+                        Items: =["Waiting for me", "All pending", "Decided"]
+                        Default: =If(gblIsAdmin || gblIsManager || gblIsEngineer, "Waiting for me", "All pending")
+                        Width: =200
+                  - galApr_Apr:
+                      Control: Gallery@2.15.0
+                      Variant: BrowseLayout_Vertical_TwoTextOneImageVariant_ver5.0
+                      Properties:
+                        Items: |-
+                          =SortByColumns(Filter('Approval Records',
+                              Switch(ddFilter_Apr.Selected.Value,
+                                  "Waiting for me", (Status = 'Approval Status'.Pending || Status = 'Approval Status'.Escalated) && 'Approver Email' = User().Email,
+                                  "All pending", Status = 'Approval Status'.Pending || Status = 'Approval Status'.Escalated,
+                                  Status = 'Approval Status'.Approved || Status = 'Approval Status'.Rejected)),
+                              "sme_requestedon", SortOrder.Descending)
+                        Height: =300
+                        TemplateSize: =62
+                        Fill: =gblTheme.Card
+                        BorderColor: =gblTheme.Border
+                        BorderThickness: =1
+                        OnSelect: |-
+                          =UpdateContext({ctxSel: ThisItem})
+                        TemplateFill: =If(ThisItem.'Approval Record' = ctxSel.'Approval Record', gblTheme.TealLight, Color.Transparent)
+                      Children:
+                        - lblAprTitle_Apr:
+                            Control: Label@2.5.1
+                            Properties:
+                              Text: =ThisItem.Title
+                              FontWeight: =FontWeight.Semibold
+                              Color: =gblTheme.Text
+                              X: =16
+                              Y: =8
+                              Width: =Parent.TemplateWidth - 200
+                        - lblAprInfo_Apr:
+                            Control: Label@2.5.1
+                            Properties:
+                              Text: =ThisItem.'Approval Type' & If(IsBlank(ThisItem.Amount), "", " · " & Text(ThisItem.Amount, "#,##0")) & " · approver " & ThisItem.'Approver Email' & " · respond by " & Text(ThisItem.'Respond By', "dd mmm hh:mm")
+                              Color: =If(ThisItem.'Respond By' < Now() && ThisItem.Status = 'Approval Status'.Pending, gblTheme.Bad, gblTheme.Muted)
+                              Size: =10
+                              X: =16
+                              Y: =34
+                              Width: =Parent.TemplateWidth - 200
+                        - lblAprStatus_Apr:
+                            Control: Label@2.5.1
+                            Properties:
+                              Text: =ThisItem.Status & If(ThisItem.'Escalation Level' > 0, " (L" & ThisItem.'Escalation Level' & ")", "")
+                              Align: =Align.Center
+                              Size: =9
+                              Color: =Color.White
+                              Fill: =Switch(ThisItem.Status, 'Approval Status'.Approved, gblTheme.Ok, 'Approval Status'.Rejected, gblTheme.Bad, 'Approval Status'.Escalated, gblTheme.Warn, gblTheme.Info)
+                              X: =Parent.TemplateWidth - 160
+                              Y: =18
+                              Width: =144
+                              Height: =26
+                              BorderRadius: =13
+                  - conDecide_Apr:
+                      Control: GroupContainer@1.3.0
+                      Variant: AutoLayout
+                      Properties:
+                        Visible: =!IsBlank(ctxSel)
+                        Fill: =gblTheme.Card
+                        BorderColor: =gblTheme.Border
+                        BorderThickness: =1
+                        LayoutDirection: =LayoutDirection.Vertical
+                        LayoutGap: =8
+                        PaddingTop: =12
+                        PaddingLeft: =12
+                        PaddingRight: =12
+                        PaddingBottom: =12
+                        AutoHeight: =true
+                      Children:
+                        - lblJust_Apr:
+                            Control: Label@2.5.1
+                            Properties:
+                              Text: |-
+                                =ctxSel.Justification & If(IsBlank(ctxSel.'Approver Comments'), "", Char(10) & "Comments: " & ctxSel.'Approver Comments')
+                              AutoHeight: =true
+                        - txtComment_Apr:
+                            Control: Classic/TextInput@2.3.2
+                            Properties:
+                              HintText: ="Comments (required when rejecting)"
+                              Default: =""
+                              Visible: =ctxSel.Status in ['Approval Status'.Pending, 'Approval Status'.Escalated]
+                        - conBtns_Apr:
+                            Control: GroupContainer@1.3.0
+                            Variant: AutoLayout
+                            Properties:
+                              # Only the current approver or a Hospital Administrator may decide.
+                              Visible: =ctxSel.Status in ['Approval Status'.Pending, 'Approval Status'.Escalated] && (ctxSel.'Approver Email' = User().Email || gblIsAdmin)
+                              Height: =40
+                              LayoutDirection: =LayoutDirection.Horizontal
+                              LayoutGap: =8
+                            Children:
+                              - btnApprove_Apr:
+                                  Control: Classic/Button@2.2.0
+                                  Properties:
+                                    Text: ="Approve"
+                                    Fill: =gblTheme.Ok
+                                    Color: =Color.White
+                                    Width: =130
+                                    OnSelect: |-
+                                      =// Re-read first: the approver may already have answered in Outlook or Teams.
+                                      With({cur: LookUp('Approval Records', 'Approval Record' = ctxSel.'Approval Record')},
+                                          If(!(cur.Status in ['Approval Status'.Pending, 'Approval Status'.Escalated]),
+                                              Notify("Already decided: " & cur.Status, NotificationType.Information),
+                                              UpdateContext({ctxSel: Patch('Approval Records', cur, {Status: 'Approval Status'.Approved, 'Responded On': Now(),
+                                                  'Approver Comments': Trim(txtComment_Apr.Text), 'Approver Email': User().Email})});
+                                              Notify("Approved.", NotificationType.Success)))
+                              - btnReject_Apr:
+                                  Control: Classic/Button@2.2.0
+                                  Properties:
+                                    Text: ="Reject"
+                                    Fill: =gblTheme.Bad
+                                    Color: =Color.White
+                                    Width: =130
+                                    OnSelect: |-
+                                      =If(Len(Trim(txtComment_Apr.Text)) < 5, Notify("Give a reason for the rejection.", NotificationType.Warning),
+                                          With({cur: LookUp('Approval Records', 'Approval Record' = ctxSel.'Approval Record')},
+                                              If(!(cur.Status in ['Approval Status'.Pending, 'Approval Status'.Escalated]),
+                                                  Notify("Already decided: " & cur.Status, NotificationType.Information),
+                                                  UpdateContext({ctxSel: Patch('Approval Records', cur, {Status: 'Approval Status'.Rejected, 'Responded On': Now(),
+                                                      'Approver Comments': Trim(txtComment_Apr.Text), 'Approver Email': User().Email})});
+                                                  Notify("Rejected.", NotificationType.Success))))
