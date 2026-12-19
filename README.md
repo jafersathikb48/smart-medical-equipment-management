@@ -6,7 +6,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow?style=flat-square)](LICENSE) ![Power Apps](https://img.shields.io/badge/Power%20Apps-Canvas-742774?style=flat-square&logo=powerapps&logoColor=white) ![Dataverse](https://img.shields.io/badge/Dataverse-13%20tables-0B556A?style=flat-square) ![Power Automate](https://img.shields.io/badge/Power%20Automate-10%20flows-0066FF?style=flat-square&logo=powerautomate&logoColor=white) ![Power BI](https://img.shields.io/badge/Power%20BI-DAX-F2C811?style=flat-square&logo=powerbi&logoColor=black) ![Python](https://img.shields.io/badge/Python-3.10--3.13-3776AB?style=flat-square&logo=python&logoColor=white) [![Tests](https://img.shields.io/github/actions/workflow/status/jafersathikb48/smart-medical-equipment-management/tests.yml?branch=main&style=flat-square&logo=githubactions&logoColor=white&label=Tests)](https://github.com/jafersathikb48/smart-medical-equipment-management/actions/workflows/tests.yml) ![Status](https://img.shields.io/badge/Status-in%20development-orange?style=flat-square)
 
-[Overview](#overview) · [Features](#features) · [Screenshots](#screenshots) · [Architecture](#architecture) · [Getting Started](#getting-started) · [Usage](#usage) · [Testing](#testing) · [Roadmap](#roadmap) · [Limitations](#limitations)
+[Overview](#overview) · [Features](#features) · [Screenshots](#screenshots) · [Architecture](#architecture) · [Getting Started](#getting-started) · [Usage](#usage) · [Testing](#testing) · [Limitations](#limitations)
 
 </div>
 
@@ -20,7 +20,7 @@ This solution puts the whole maintenance cycle on Dataverse. Staff report a brea
 
 The business rules are written once as a tested Python reference (`smem/rules.py`), and the flows, the app formulas and the sample data follow it. The flows are generated from code, so error handling, retries and duplicate protection are the same in all ten.
 
-**Everything is built as source and checked by 198 automated tests. It has not been deployed to a Power Platform tenant yet**; [docs/blockers.md](docs/blockers.md) lists exactly what that leaves unverified (see [Roadmap](#roadmap)).
+**Everything is built and checked by 198 automated tests, and the Power BI report runs in Power BI Desktop on the sample data. The app and flows have not been deployed to a Power Platform tenant yet**; [docs/blockers.md](docs/blockers.md) lists exactly what that leaves unverified.
 
 ## Features
 
@@ -191,18 +191,6 @@ With the sample data, the report shows the values in [docs/expected-kpis.md](doc
 - the deployment plan and the KPIs.
 
 GitHub Actions runs them on Python 3.10 and 3.13 and fails if the generated flows or docs are out of date. What these tests cannot cover, and the 14-step test plan for a live environment, are in [docs/testing.md](docs/testing.md).
-
-## Roadmap
-
-- [x] Dataverse schema, security roles and business rules
-- [x] Canvas app source for all screens
-- [x] Ten Power Automate flows with error handling, retry and duplicate protection
-- [x] Power BI queries, measures, model and page design
-- [x] Power BI report: five pages built in Power BI Desktop from the sample CSVs
-- [x] Sample data, deployment scripts, tests and documentation
-- [ ] Deploy to a Power Apps Developer environment, run the live test plan and add app screenshots
-- [ ] Export as a managed solution with a deployment settings file
-- [ ] Model-driven app for administrators; spare-parts inventory
 
 ## Limitations
 
