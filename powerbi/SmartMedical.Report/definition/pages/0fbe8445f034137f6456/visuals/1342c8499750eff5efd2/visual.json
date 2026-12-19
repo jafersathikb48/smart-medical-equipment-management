@@ -1,0 +1,38 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.16.0/schema.json",
+  "name": "1342c8499750eff5efd2",
+  "position": {
+    "x": 653,
+    "y": 126,
+    "z": 0,
+    "height": 130,
+    "width": 613,
+    "tabOrder": 0
+  },
+  "visual": {
+    "visualType": "card",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "KPIs"
+                    }
+                  },
+                  "Property": "Technician Utilisation"
+                }
+              },
+              "queryRef": "KPIs.Technician Utilisation",
+              "nativeQueryRef": "Technician Utilisation"
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

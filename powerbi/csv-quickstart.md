@@ -7,9 +7,24 @@ so `measures.dax` and the page design in [semantic-model.md](semantic-model.md)
 work unchanged. Later you can point the same report at Dataverse with
 `queries.pq`.
 
-> These steps have not yet been run in Power BI Desktop, because it was not
-> available when they were written. If a step fails, note the error message
-> and the step it happened in.
+## Quickest: open the finished project
+
+The report is already built as a Power BI project, `SmartMedical.pbip`.
+
+1. Install **Power BI Desktop** from the Microsoft Store (free). You can close
+   the sign-in dialog.
+2. Clone the repository to `C:\projects\smart-medical-equipment-management`.
+3. Open `powerbi\SmartMedical.pbip` and select **Refresh**.
+
+If you cloned somewhere else, select **Transform data > Edit parameters**, set
+`CsvFolder` to your `data` folder with a trailing backslash, then refresh.
+This route was checked in Power BI Desktop 2.161 (December 2026).
+
+## Or build it yourself
+
+The steps below build the same report by hand, which is a good way to learn
+the model. They have not been followed end to end in Power BI Desktop; if a
+step fails, note the error message and the step it happened in.
 
 About 45 to 60 minutes the first time.
 
@@ -124,17 +139,18 @@ cross-filter direction.
 
 ## 6. Measures
 
-1. **Home > Enter data**, name the table `Measures`, then select **Load**.
+1. **Home > Enter data**, name the table `KPIs`, then select **Load**.
+   (Power BI reserves the name `Measures`.)
    This makes a home for the measures.
-2. For each measure in [measures.dax](measures.dax): select the `Measures`
+2. For each measure in [measures.dax](measures.dax): select the `KPIs`
    table, then **New measure**, paste one measure (name, `=` and formula), and
    press Enter. Skip the `//` comment lines.
 
    Faster alternative: in **DAX query view** (the fourth icon on the left),
    write `DEFINE` and then each measure as
-   `MEASURE Measures[Total Equipment] = ...`, and add `EVALUATE {1}` at the end.
+   `MEASURE KPIs[Total Equipment] = ...`, and add `EVALUATE {1}` at the end.
    Run it, then choose **Update model with changes**.
-3. Delete the placeholder `Column1` from the `Measures` table.
+3. Delete the placeholder `Column1` from the `KPIs` table.
 4. Set the formats (Measure tools > Format):
 
    | Format | Measures |

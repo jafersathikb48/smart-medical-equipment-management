@@ -1,0 +1,26 @@
+expression CsvFolder = "C:\projects\smart-medical-equipment-management\data\" meta [IsParameterQuery = true, Type = "Text", IsParameterQueryRequired = true]
+	annotation PBI_ResultType = Text
+
+expression fnCsv =
+		let
+		    fnCsv = (name as text) as table =>
+		        let
+		            Raw = Csv.Document(File.Contents(CsvFolder & name & ".csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+		            Headers = Table.PromoteHeaders(Raw, [PromoteAllScalars = true]),
+		            Nulls = Table.TransformColumns(Headers, {}, each if _ = "" then null else _)
+		        in
+		            Nulls
+		in
+		    fnCsv
+
+	annotation PBI_ResultType = Function
+
+expression fnUtc =
+		let
+		    fnUtc = (t as table, cols as list) as table =>
+		        Table.TransformColumns(t, List.Transform(cols, (c) =>
+		            {c, each if _ = null then null else DateTimeZone.RemoveZone(DateTimeZone.FromText(_)), type datetime}))
+		in
+		    fnUtc
+
+	annotation PBI_ResultType = Function

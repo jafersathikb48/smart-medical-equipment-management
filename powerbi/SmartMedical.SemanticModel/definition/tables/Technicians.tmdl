@@ -1,0 +1,63 @@
+table Technicians
+
+	column Technician
+		dataType: string
+		isHidden
+		isKey
+		summarizeBy: none
+		sourceColumn: Technician
+
+	column 'Full Name'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Full Name
+
+	column 'Employee ID'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Employee ID
+
+	column 'Primary Skill'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Primary Skill
+
+	column 'Certification Level'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Certification Level
+
+	column Active
+		dataType: boolean
+		summarizeBy: none
+		sourceColumn: Active
+
+	column 'On Shift'
+		dataType: boolean
+		summarizeBy: none
+		sourceColumn: On Shift
+
+	column 'Max Open Assignments'
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: Max Open Assignments
+
+	column 'Open Assignments'
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: Open Assignments
+
+	partition Technicians = m
+		mode: import
+		source =
+				let
+				    Source = fnCsv("technicians"),
+				    Selected = Table.SelectColumns(Source, {"id", "sme_name", "sme_employeeid", "sme_primaryskill", "sme_certificationlevel",
+				        "sme_isactive", "sme_onshift", "sme_maxopenassignments", "sme_openassignments"}),
+				    Renamed = Table.RenameColumns(Selected, {{"id", "Technician"}, {"sme_name", "Full Name"}, {"sme_employeeid", "Employee ID"},
+				        {"sme_primaryskill", "Primary Skill"}, {"sme_certificationlevel", "Certification Level"}, {"sme_isactive", "Active"},
+				        {"sme_onshift", "On Shift"}, {"sme_maxopenassignments", "Max Open Assignments"}, {"sme_openassignments", "Open Assignments"}}),
+				    Typed = Table.TransformColumnTypes(Renamed, {{"Active", type logical}, {"On Shift", type logical},
+				        {"Max Open Assignments", Int64.Type}, {"Open Assignments", Int64.Type}}, "en-US")
+				in
+				    Typed

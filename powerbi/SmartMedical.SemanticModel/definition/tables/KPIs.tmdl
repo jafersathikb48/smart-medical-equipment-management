@@ -1,0 +1,160 @@
+table KPIs
+
+	measure 'Total Equipment' =
+			CALCULATE ( COUNTROWS ( Equipment ), KEEPFILTERS ( Equipment[Service Status] <> "Retired" ) )
+		formatString: 0
+
+	measure 'Available Equipment' =
+			CALCULATE ( COUNTROWS ( Equipment ), KEEPFILTERS ( Equipment[Service Status] IN { "Available", "In Use" } ) )
+		formatString: 0
+
+	measure 'Under Maintenance' =
+			CALCULATE ( COUNTROWS ( Equipment ), KEEPFILTERS ( Equipment[Service Status] = "Under Maintenance" ) )
+		formatString: 0
+
+	measure 'Out of Service' =
+			CALCULATE ( COUNTROWS ( Equipment ), KEEPFILTERS ( Equipment[Service Status] = "Out of Service" ) )
+		formatString: 0
+
+	measure 'Availability Rate' =
+			DIVIDE ( [Available Equipment], [Total Equipment] )
+		formatString: 0.0%
+
+	measure 'Under Warranty %' =
+			DIVIDE (
+			    CALCULATE ( [Total Equipment], Equipment[Warranty Expiry] >= TODAY () ),
+			    [Total Equipment]
+			)
+		formatString: 0.0%
+
+	measure Requests =
+			CALCULATE (
+			    COUNTROWS ( 'Maintenance Requests' ),
+			    NOT 'Maintenance Requests'[Status] IN { "Cancelled", "Duplicate" }
+			)
+		formatString: 0
+
+	measure 'Open Requests' =
+			CALCULATE (
+			    COUNTROWS ( 'Maintenance Requests' ),
+			    'Maintenance Requests'[Status] IN { "New", "Assigned", "In Progress", "Awaiting Parts", "Awaiting Approval" }
+			)
+		formatString: 0
+
+	measure 'Completed Requests' =
+			CALCULATE ( COUNTROWS ( 'Maintenance Requests' ), 'Maintenance Requests'[Status] IN { "Completed", "Verified" } )
+		formatString: 0
+
+	measure 'Maintenance Completion Rate' =
+			DIVIDE ( [Completed Requests], [Requests] )
+		formatString: 0.0%
+
+	measure Breakdowns =
+			CALCULATE ( [Requests], 'Maintenance Requests'[Request Type] = "Breakdown" )
+		formatString: 0
+
+	measure 'Critical Alerts' =
+			CALCULATE (
+			    [Open Requests],
+			    FILTER (
+			        'Maintenance Requests',
+			        ( 'Maintenance Requests'[Request Type] = "Breakdown" && 'Maintenance Requests'[Priority] = "Critical" )
+			            || 'Maintenance Requests'[Escalation Level] > 0
+			    )
+			)
+		formatString: 0
+
+	measure 'Overdue Requests' =
+			CALCULATE ( [Open Requests], 'Maintenance Requests'[Due Date] < NOW () )
+		formatString: 0
+
+	measure 'MTTR (h)' =
+			AVERAGEX (
+			    FILTER (
+			        'Maintenance Requests',
+			        'Maintenance Requests'[Request Type] = "Breakdown" && NOT ISBLANK ( 'Maintenance Requests'[Completed On] )
+			    ),
+			    DATEDIFF ( 'Maintenance Requests'[Reported On], 'Maintenance Requests'[Completed On], MINUTE ) / 60
+			)
+		formatString: 0.0
+
+	measure 'Breakdowns 3M Avg' =
+			IF (
+			    NOT ISBLANK ( [Breakdowns] ),
+			    DIVIDE ( CALCULATE ( [Breakdowns], DATESINPERIOD ( 'Date'[Date], MAX ( 'Date'[Date] ), -3, MONTH ) ), 3 )
+			)
+		formatString: 0.0
+
+	measure 'PM Due' =
+			CALCULATE (
+			    [Requests],
+			    'Maintenance Requests'[Request Type] = "Preventive",
+			    'Maintenance Requests'[Due Date] <= NOW ()
+			)
+		formatString: 0
+
+	measure 'PM On Time' =
+			CALCULATE (
+			    [PM Due],
+			    FILTER (
+			        'Maintenance Requests',
+			        NOT ISBLANK ( 'Maintenance Requests'[Completed On] )
+			            && 'Maintenance Requests'[Completed On] <= 'Maintenance Requests'[Due Date]
+			    )
+			)
+		formatString: 0
+
+	measure 'PM Compliance' =
+			IF ( [PM Due] = 0, 1, DIVIDE ( [PM On Time], [PM Due] ) )
+		formatString: 0.0%
+
+	measure 'Overdue PM' =
+			CALCULATE (
+			    COUNTROWS ( 'Maintenance Schedules' ),
+			    'Maintenance Schedules'[Active] = TRUE (),
+			    'Maintenance Schedules'[Next Due] < TODAY ()
+			)
+		formatString: 0
+
+	measure 'Maintenance Expenditure' =
+			CALCULATE ( SUM ( 'Repair Costs'[Amount] ), 'Repair Costs'[Approval Status] IN { "Approved", "Not Required" } )
+		formatString: #,0
+
+	measure 'Pending Approval Amount' =
+			COALESCE ( CALCULATE ( SUM ( 'Repair Costs'[Amount] ), 'Repair Costs'[Approval Status] = "Pending" ), 0 )
+		formatString: #,0
+
+	measure 'Cost per Breakdown' =
+			DIVIDE (
+			    CALCULATE ( [Maintenance Expenditure], 'Maintenance Requests'[Request Type] = "Breakdown" ),
+			    [Breakdowns]
+			)
+		formatString: #,0
+
+	measure 'Technician Open Assignments' =
+			[Open Requests]
+		formatString: 0
+
+	measure 'Technician Utilisation' =
+			DIVIDE ( [Technician Open Assignments], SUM ( Technicians[Max Open Assignments] ) )
+		formatString: 0.0%
+
+	measure 'Availability Colour' =
+			SWITCH ( TRUE (), [Availability Rate] >= 0.9, "#1E8E3E", [Availability Rate] >= 0.8, "#C77700", "#C62828" )
+
+	measure 'Last Refresh' =
+			"Data as of " & FORMAT ( MAX ( 'Maintenance Requests'[Modified On] ), "dd mmm yyyy hh:nn" )
+
+	column Value
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: Value
+
+	partition KPIs = m
+		mode: import
+		source =
+				let
+				    Source = #table(type table [Value = Int64.Type], {})
+				in
+				    Source

@@ -1,0 +1,132 @@
+table 'Maintenance Requests'
+
+	column 'Maintenance Request'
+		dataType: string
+		isHidden
+		isKey
+		summarizeBy: none
+		sourceColumn: Maintenance Request
+
+	column 'Request Number'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Request Number
+
+	column Title
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Title
+
+	column 'Request Type'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Request Type
+
+	column Priority
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Priority
+
+	column Status
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Status
+
+	column 'Reported On'
+		dataType: dateTime
+		formatString: General Date
+		summarizeBy: none
+		sourceColumn: Reported On
+
+	column 'Due Date'
+		dataType: dateTime
+		formatString: General Date
+		summarizeBy: none
+		sourceColumn: Due Date
+
+	column 'Assigned On'
+		dataType: dateTime
+		formatString: General Date
+		summarizeBy: none
+		sourceColumn: Assigned On
+
+	column 'Started On'
+		dataType: dateTime
+		formatString: General Date
+		summarizeBy: none
+		sourceColumn: Started On
+
+	column 'Completed On'
+		dataType: dateTime
+		formatString: General Date
+		summarizeBy: none
+		sourceColumn: Completed On
+
+	column 'Verified On'
+		dataType: dateTime
+		formatString: General Date
+		summarizeBy: none
+		sourceColumn: Verified On
+
+	column 'Root Cause'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Root Cause
+
+	column 'Downtime (hours)'
+		dataType: double
+		summarizeBy: none
+		sourceColumn: Downtime (hours)
+
+	column 'Escalation Level'
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: Escalation Level
+
+	column Equipment
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Equipment
+
+	column 'Assigned Technician'
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Assigned Technician
+
+	column 'Modified On'
+		dataType: dateTime
+		formatString: General Date
+		summarizeBy: none
+		sourceColumn: Modified On
+
+	column 'Reported Date'
+		dataType: dateTime
+		formatString: Short Date
+		summarizeBy: none
+		sourceColumn: Reported Date
+
+	partition 'Maintenance Requests' = m
+		mode: import
+		source =
+				let
+				    Source = fnCsv("maintenancerequests"),
+				    Selected = Table.SelectColumns(Source, {
+				        "id", "sme_requestnumber", "sme_title", "sme_requesttype", "sme_priority", "sme_status",
+				        "sme_reportedon", "sme_duedate", "sme_assignedon", "sme_startedon", "sme_completedon", "sme_verifiedon",
+				        "sme_rootcause", "sme_downtimehours", "sme_escalationlevel", "sme_equipment", "sme_assignedtechnician"}),
+				    Renamed = Table.RenameColumns(Selected, {
+				        {"id", "Maintenance Request"}, {"sme_requestnumber", "Request Number"}, {"sme_title", "Title"},
+				        {"sme_requesttype", "Request Type"}, {"sme_priority", "Priority"}, {"sme_status", "Status"},
+				        {"sme_reportedon", "Reported On"}, {"sme_duedate", "Due Date"}, {"sme_assignedon", "Assigned On"},
+				        {"sme_startedon", "Started On"}, {"sme_completedon", "Completed On"}, {"sme_verifiedon", "Verified On"},
+				        {"sme_rootcause", "Root Cause"}, {"sme_downtimehours", "Downtime (hours)"}, {"sme_escalationlevel", "Escalation Level"},
+				        {"sme_equipment", "Equipment"}, {"sme_assignedtechnician", "Assigned Technician"}}),
+				    Times = fnUtc(Renamed, {"Reported On", "Due Date", "Assigned On", "Started On", "Completed On", "Verified On"}),
+				    Numbers = Table.TransformColumnTypes(Times, {{"Downtime (hours)", type number}, {"Escalation Level", Int64.Type}}, "en-US"),
+				    // The CSVs have no modified time; the latest change is the newest of the status timestamps.
+				    Modified = Table.AddColumn(Numbers, "Modified On", each List.Max({[Reported On], [Assigned On], [Started On], [Completed On], [Verified On]}), type datetime),
+				    ReportedDate = Table.AddColumn(Modified, "Reported Date", each DateTime.Date([Reported On]), type date)
+				in
+				    ReportedDate

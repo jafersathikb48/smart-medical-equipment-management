@@ -1,0 +1,60 @@
+table 'Maintenance Schedules'
+
+	column 'Maintenance Schedule'
+		dataType: string
+		isHidden
+		isKey
+		summarizeBy: none
+		sourceColumn: Maintenance Schedule
+
+	column Name
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Name
+
+	column 'Frequency (days)'
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: Frequency (days)
+
+	column 'Last Performed'
+		dataType: dateTime
+		formatString: Short Date
+		summarizeBy: none
+		sourceColumn: Last Performed
+
+	column 'Next Due'
+		dataType: dateTime
+		formatString: Short Date
+		summarizeBy: none
+		sourceColumn: Next Due
+
+	column 'Reminder Days'
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: Reminder Days
+
+	column Active
+		dataType: boolean
+		summarizeBy: none
+		sourceColumn: Active
+
+	column Equipment
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Equipment
+
+	partition 'Maintenance Schedules' = m
+		mode: import
+		source =
+				let
+				    Source = fnCsv("maintenanceschedules"),
+				    Selected = Table.SelectColumns(Source, {"id", "sme_name", "sme_frequencydays", "sme_lastperformed", "sme_nextdue", "sme_reminderdays", "sme_isactive", "sme_equipment"}),
+				    Renamed = Table.RenameColumns(Selected, {{"id", "Maintenance Schedule"}, {"sme_name", "Name"}, {"sme_frequencydays", "Frequency (days)"},
+				        {"sme_lastperformed", "Last Performed"}, {"sme_nextdue", "Next Due"}, {"sme_reminderdays", "Reminder Days"},
+				        {"sme_isactive", "Active"}, {"sme_equipment", "Equipment"}}),
+				    Typed = Table.TransformColumnTypes(Renamed, {{"Frequency (days)", Int64.Type}, {"Last Performed", type date}, {"Next Due", type date},
+				        {"Reminder Days", Int64.Type}, {"Active", type logical}}, "en-US")
+				in
+				    Typed

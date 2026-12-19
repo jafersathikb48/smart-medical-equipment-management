@@ -13,8 +13,8 @@ something that has been deployed or run.
 | Business units, owner teams, column security profile, application user | Documented | Need a tenant admin | Manual steps in the guide |
 | Canvas app | Source in `app/src/*.pa.yaml`; parsed and checked statically | Not opened in Power Apps Studio; formulas not compiled | Paste into Studio, fix any version prompts |
 | Power Automate flows (10) | JSON definitions; checked statically | Not imported, never run; Outlook, Teams and Approvals connections need a Microsoft 365 account | Import with connection references; run the live test plan in [testing.md](testing.md) |
-| Power BI report | Measures, queries for Dataverse and for the sample CSVs, model and page layout written | No `.pbix`: Power BI Desktop was not available | Build in Power BI Desktop from the CSVs ([steps](../powerbi/csv-quickstart.md)) |
-| Screenshots | None yet | Power Apps screenshots need a tenant; Power BI screenshots need Power BI Desktop | Build the report from the CSVs ([powerbi/csv-quickstart.md](../powerbi/csv-quickstart.md)); app screenshots after deployment |
+| Power BI report | Built and checked in Power BI Desktop from the sample CSVs (`powerbi/SmartMedical.pbip`, five pages); the Overview cards match `smem/kpis.py` | Not connected to Dataverse: no environment | Swap the table queries for `queries.pq` once an environment exists |
+| Screenshots | Power BI report pages, in `docs/screenshots/` | Power Apps screenshots need a tenant | App screenshots after deployment |
 | Live test results | None | No tenant | Run the 14 scenarios in [testing.md](testing.md#test-plan-for-a-live-environment) |
 
 What *has* been run: the reference rules, the sample data generator, the KPI

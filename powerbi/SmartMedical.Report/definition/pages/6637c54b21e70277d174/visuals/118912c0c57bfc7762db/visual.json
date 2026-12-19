@@ -1,0 +1,113 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.16.0/schema.json",
+  "name": "118912c0c57bfc7762db",
+  "position": {
+    "x": 968,
+    "y": 272,
+    "z": 0,
+    "height": 784,
+    "width": 928,
+    "tabOrder": 0
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Maintenance Schedules"
+                    }
+                  },
+                  "Property": "Name"
+                }
+              },
+              "queryRef": "Maintenance Schedules.Name",
+              "nativeQueryRef": "Name"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Maintenance Schedules"
+                    }
+                  },
+                  "Property": "Next Due"
+                }
+              },
+              "queryRef": "Maintenance Schedules.Next Due",
+              "nativeQueryRef": "Next Due"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Maintenance Schedules"
+                    }
+                  },
+                  "Property": "Frequency (days)"
+                }
+              },
+              "queryRef": "Maintenance Schedules.Frequency (days)",
+              "nativeQueryRef": "Frequency (days)"
+            }
+          ]
+        }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Column": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "Maintenance Schedules"
+                  }
+                },
+                "Property": "Next Due"
+              }
+            },
+            "direction": "Ascending"
+          }
+        ],
+        "isDefaultSort": false
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'PM schedules by next due date'"
+                }
+              }
+            },
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "14D"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

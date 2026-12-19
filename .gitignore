@@ -7,3 +7,7 @@ venv/
 *.msapp
 *.pbix
 out/
+
+# Power BI project: local settings and the data cache
+**/.pbi/localSettings.json
+**/.pbi/cache.abf

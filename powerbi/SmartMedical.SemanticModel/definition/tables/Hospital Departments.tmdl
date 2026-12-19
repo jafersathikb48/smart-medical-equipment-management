@@ -1,0 +1,39 @@
+table 'Hospital Departments'
+
+	column 'Hospital Department'
+		dataType: string
+		isHidden
+		isKey
+		summarizeBy: none
+		sourceColumn: Hospital Department
+
+	column Name
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Name
+
+	column Code
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Code
+
+	column 'Cost Center'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Cost Center
+
+	column 'Manager Email'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Manager Email
+
+	partition 'Hospital Departments' = m
+		mode: import
+		source =
+				let
+				    Source = fnCsv("hospitaldepartments"),
+				    Selected = Table.SelectColumns(Source, {"id", "sme_name", "sme_code", "sme_costcenter", "sme_manageremail"}),
+				    Renamed = Table.RenameColumns(Selected, {{"id", "Hospital Department"}, {"sme_name", "Name"}, {"sme_code", "Code"},
+				        {"sme_costcenter", "Cost Center"}, {"sme_manageremail", "Manager Email"}})
+				in
+				    Renamed

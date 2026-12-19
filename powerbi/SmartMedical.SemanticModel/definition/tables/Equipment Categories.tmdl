@@ -1,0 +1,40 @@
+table 'Equipment Categories'
+
+	column 'Equipment Category'
+		dataType: string
+		isHidden
+		isKey
+		summarizeBy: none
+		sourceColumn: Equipment Category
+
+	column Name
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Name
+
+	column Code
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Code
+
+	column 'Required Skill'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Required Skill
+
+	column 'PM Interval (days)'
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: PM Interval (days)
+
+	partition 'Equipment Categories' = m
+		mode: import
+		source =
+				let
+				    Source = fnCsv("equipmentcategories"),
+				    Selected = Table.SelectColumns(Source, {"id", "sme_name", "sme_code", "sme_requiredskill", "sme_pmintervaldays"}),
+				    Renamed = Table.RenameColumns(Selected, {{"id", "Equipment Category"}, {"sme_name", "Name"}, {"sme_code", "Code"},
+				        {"sme_requiredskill", "Required Skill"}, {"sme_pmintervaldays", "PM Interval (days)"}}),
+				    Typed = Table.TransformColumnTypes(Renamed, {{"PM Interval (days)", Int64.Type}}, "en-US")
+				in
+				    Typed

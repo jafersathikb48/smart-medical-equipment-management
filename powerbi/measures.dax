@@ -11,16 +11,16 @@
 // ---------------------------------------------------------------- equipment
 
 Total Equipment =
-CALCULATE ( COUNTROWS ( Equipment ), Equipment[Service Status] <> "Retired" )
+CALCULATE ( COUNTROWS ( Equipment ), KEEPFILTERS ( Equipment[Service Status] <> "Retired" ) )
 
 Available Equipment =
-CALCULATE ( COUNTROWS ( Equipment ), Equipment[Service Status] IN { "Available", "In Use" } )
+CALCULATE ( COUNTROWS ( Equipment ), KEEPFILTERS ( Equipment[Service Status] IN { "Available", "In Use" } ) )
 
 Under Maintenance =
-CALCULATE ( COUNTROWS ( Equipment ), Equipment[Service Status] = "Under Maintenance" )
+CALCULATE ( COUNTROWS ( Equipment ), KEEPFILTERS ( Equipment[Service Status] = "Under Maintenance" ) )
 
 Out of Service =
-CALCULATE ( COUNTROWS ( Equipment ), Equipment[Service Status] = "Out of Service" )
+CALCULATE ( COUNTROWS ( Equipment ), KEEPFILTERS ( Equipment[Service Status] = "Out of Service" ) )
 
 Availability Rate =
 DIVIDE ( [Available Equipment], [Total Equipment] )
@@ -78,7 +78,11 @@ AVERAGEX (
 
 // Breakdowns per month uses 'Date'[Month] on the axis (relationship on Reported On).
 Breakdowns 3M Avg =
-AVERAGEX ( DATESINPERIOD ( 'Date'[Date], MAX ( 'Date'[Date] ), -3, MONTH ), [Breakdowns] )
+// Average breakdowns per month over the three months ending with this one; blank for months with no data yet.
+IF (
+    NOT ISBLANK ( [Breakdowns] ),
+    DIVIDE ( CALCULATE ( [Breakdowns], DATESINPERIOD ( 'Date'[Date], MAX ( 'Date'[Date] ), -3, MONTH ) ), 3 )
+)
 
 // ---------------------------------------------------------------- preventive maintenance
 
@@ -115,7 +119,7 @@ Maintenance Expenditure =
 CALCULATE ( SUM ( 'Repair Costs'[Amount] ), 'Repair Costs'[Approval Status] IN { "Approved", "Not Required" } )
 
 Pending Approval Amount =
-CALCULATE ( SUM ( 'Repair Costs'[Amount] ), 'Repair Costs'[Approval Status] = "Pending" )
+COALESCE ( CALCULATE ( SUM ( 'Repair Costs'[Amount] ), 'Repair Costs'[Approval Status] = "Pending" ), 0 )
 
 Cost per Breakdown =
 DIVIDE (

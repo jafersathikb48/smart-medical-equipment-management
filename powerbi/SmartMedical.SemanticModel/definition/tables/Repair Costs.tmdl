@@ -1,0 +1,53 @@
+table 'Repair Costs'
+
+	column 'Repair Cost'
+		dataType: string
+		isHidden
+		isKey
+		summarizeBy: none
+		sourceColumn: Repair Cost
+
+	column Description
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Description
+
+	column 'Cost Type'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Cost Type
+
+	column Amount
+		dataType: decimal
+		formatString: #,0
+		summarizeBy: none
+		sourceColumn: Amount
+
+	column 'Incurred On'
+		dataType: dateTime
+		formatString: Short Date
+		summarizeBy: none
+		sourceColumn: Incurred On
+
+	column 'Approval Status'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Approval Status
+
+	column 'Maintenance Request'
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Maintenance Request
+
+	partition 'Repair Costs' = m
+		mode: import
+		source =
+				let
+				    Source = fnCsv("repaircosts"),
+				    Selected = Table.SelectColumns(Source, {"id", "sme_name", "sme_costtype", "sme_amount", "sme_incurredon", "sme_approvalstatus", "sme_maintenancerequest"}),
+				    Renamed = Table.RenameColumns(Selected, {{"id", "Repair Cost"}, {"sme_name", "Description"}, {"sme_costtype", "Cost Type"},
+				        {"sme_amount", "Amount"}, {"sme_incurredon", "Incurred On"}, {"sme_approvalstatus", "Approval Status"}, {"sme_maintenancerequest", "Maintenance Request"}}),
+				    Typed = Table.TransformColumnTypes(Renamed, {{"Amount", Currency.Type}, {"Incurred On", type date}}, "en-US")
+				in
+				    Typed

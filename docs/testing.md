@@ -42,6 +42,18 @@ Run against a placeholder URL with `--dry-run`, so no request left the machine:
 - The flow JSON was reviewed against the Logic Apps workflow definition
   language for action types, `runAfter`, scopes, `Until` limits and the
   approval timeout.
+- **Power BI report, 19 December 2026.** `powerbi/SmartMedical.pbip` was opened
+  in Power BI Desktop 2.161 and refreshed from the sample CSVs. All 9 tables
+  loaded without errors. With no slicers set, the Overview cards showed 129
+  equipment, 89.1% availability, 22 open requests, 7 critical alerts, 93.3%
+  completion, 98.6% PM compliance, MTTR 28.9 h and 16 overdue PM. These match
+  `smem/kpis.py` for that date (`python scripts/kpi_report.py --today 2026-12-19`).
+  Overdue PM is 15 in `expected-kpis.md`, which is dated a day earlier.
+  The check found three measure bugs, now fixed in `measures.dax`:
+  - the equipment counts overrode a visual's own status filter, so status
+    breakdowns were wrong;
+  - `Breakdowns 3M Avg` averaged per day and ran past the data;
+  - `Pending Approval Amount` showed blank instead of 0.
 
 ## Test plan for a live environment
 

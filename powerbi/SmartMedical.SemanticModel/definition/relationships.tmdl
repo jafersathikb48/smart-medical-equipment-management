@@ -1,0 +1,32 @@
+relationship rel01
+	fromColumn: Equipment.Category
+	toColumn: 'Equipment Categories'.'Equipment Category'
+
+relationship rel02
+	fromColumn: Equipment.Department
+	toColumn: 'Hospital Departments'.'Hospital Department'
+
+relationship rel03
+	fromColumn: 'Maintenance Requests'.Equipment
+	toColumn: Equipment.Equipment
+
+relationship rel04
+	fromColumn: 'Maintenance Requests'.'Assigned Technician'
+	toColumn: Technicians.Technician
+
+relationship rel05
+	fromColumn: 'Maintenance Requests'.'Reported Date'
+	toColumn: 'Date'.'Date'
+
+relationship rel06
+	fromColumn: 'Repair Costs'.'Maintenance Request'
+	toColumn: 'Maintenance Requests'.'Maintenance Request'
+
+relationship rel07
+	isActive: false
+	fromColumn: 'Repair Costs'.'Incurred On'
+	toColumn: 'Date'.'Date'
+
+relationship rel08
+	fromColumn: 'Maintenance Schedules'.Equipment
+	toColumn: Equipment.Equipment

@@ -1,0 +1,38 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.16.0/schema.json",
+  "name": "2d10c5464ff4f4bffdf3",
+  "position": {
+    "x": 1283,
+    "y": 126,
+    "z": 0,
+    "height": 130,
+    "width": 613,
+    "tabOrder": 0
+  },
+  "visual": {
+    "visualType": "card",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "KPIs"
+                    }
+                  },
+                  "Property": "Completed Requests"
+                }
+              },
+              "queryRef": "KPIs.Completed Requests",
+              "nativeQueryRef": "Completed Requests"
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

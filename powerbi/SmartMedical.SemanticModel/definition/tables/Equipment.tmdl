@@ -1,0 +1,105 @@
+table Equipment
+
+	column Equipment
+		dataType: string
+		isHidden
+		isKey
+		summarizeBy: none
+		sourceColumn: Equipment
+
+	column 'Equipment ID'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Equipment ID
+
+	column 'Display Name'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Display Name
+
+	column Manufacturer
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Manufacturer
+
+	column Model
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Model
+
+	column 'Serial Number'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Serial Number
+
+	column 'Service Status'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Service Status
+
+	column Criticality
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Criticality
+
+	column 'Purchase Date'
+		dataType: dateTime
+		formatString: Short Date
+		summarizeBy: none
+		sourceColumn: Purchase Date
+
+	column 'Warranty Expiry'
+		dataType: dateTime
+		formatString: Short Date
+		summarizeBy: none
+		sourceColumn: Warranty Expiry
+
+	column 'Last Service Date'
+		dataType: dateTime
+		formatString: Short Date
+		summarizeBy: none
+		sourceColumn: Last Service Date
+
+	column 'Next PM Due'
+		dataType: dateTime
+		formatString: Short Date
+		summarizeBy: none
+		sourceColumn: Next PM Due
+
+	column Category
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Category
+
+	column Department
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Department
+
+	column Location
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Location
+
+	partition Equipment = m
+		mode: import
+		source =
+				let
+				    Source = fnCsv("equipment"),
+				    Selected = Table.SelectColumns(Source, {
+				        "id", "sme_assettag", "sme_name", "sme_manufacturer", "sme_model", "sme_serialnumber",
+				        "sme_servicestatus", "sme_criticality", "sme_purchasedate", "sme_warrantyexpiry", "sme_lastservicedate",
+				        "sme_nextpmdue", "sme_category", "sme_department", "sme_location"}),
+				    Renamed = Table.RenameColumns(Selected, {
+				        {"id", "Equipment"}, {"sme_assettag", "Equipment ID"}, {"sme_name", "Display Name"},
+				        {"sme_manufacturer", "Manufacturer"}, {"sme_model", "Model"}, {"sme_serialnumber", "Serial Number"},
+				        {"sme_servicestatus", "Service Status"}, {"sme_criticality", "Criticality"}, {"sme_purchasedate", "Purchase Date"},
+				        {"sme_warrantyexpiry", "Warranty Expiry"}, {"sme_lastservicedate", "Last Service Date"}, {"sme_nextpmdue", "Next PM Due"},
+				        {"sme_category", "Category"}, {"sme_department", "Department"}, {"sme_location", "Location"}}),
+				    Typed = Table.TransformColumnTypes(Renamed, {{"Purchase Date", type date}, {"Warranty Expiry", type date},
+				        {"Last Service Date", type date}, {"Next PM Due", type date}}, "en-US")
+				in
+				    Typed

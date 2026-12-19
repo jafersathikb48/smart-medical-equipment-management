@@ -1,0 +1,39 @@
+table 'Date'
+
+	dataCategory: Time
+
+	column 'Date'
+		dataType: dateTime
+		formatString: Short Date
+		isKey
+		summarizeBy: none
+		sourceColumn: Date
+
+	column Month
+		dataType: dateTime
+		formatString: mmm yyyy
+		summarizeBy: none
+		sourceColumn: Month
+
+	column 'Month Label'
+		dataType: string
+		sortByColumn: Month
+		summarizeBy: none
+		sourceColumn: Month Label
+
+	column Year
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: Year
+
+	partition 'Date' = m
+		mode: import
+		source =
+				let
+				    Dates = List.Dates(#date(2025, 12, 1), Duration.Days(#date(2027, 12, 31) - #date(2025, 12, 1)) + 1, #duration(1, 0, 0, 0)),
+				    Base = Table.FromList(Dates, Splitter.SplitByNothing(), type table [Date = date]),
+				    Month = Table.AddColumn(Base, "Month", each Date.StartOfMonth([Date]), type date),
+				    Label = Table.AddColumn(Month, "Month Label", each Date.ToText([Date], "MMM yyyy", "en-US"), type text),
+				    Year = Table.AddColumn(Label, "Year", each Date.Year([Date]), Int64.Type)
+				in
+				    Year

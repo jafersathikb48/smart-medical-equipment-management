@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "SemanticModel",
+    "displayName": "SmartMedical"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "edf39e7f-20bc-43bd-b310-4d6efdef17e8"
+  }
+}

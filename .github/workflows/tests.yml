@@ -21,5 +21,8 @@ jobs:
         run: |
           python flows/build_flows.py
           python scripts/build_schema_docs.py
-          git diff --exit-code flows/definitions docs/data-model.md
+          python scripts/build_powerbi_model.py
+          python scripts/build_powerbi_report.py
+          git status --porcelain flows/definitions docs/data-model.md powerbi
+          test -z "$(git status --porcelain flows/definitions docs/data-model.md powerbi)"
       - run: python -m pytest -q
