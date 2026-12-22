@@ -166,3 +166,38 @@ def test_approval_flow_has_timeout_and_escalation():
     wait = until["actions"]["Wait_for_approval"]
     assert wait["limit"]["timeout"] == "PT48H"
     assert until["actions"]["Reread_after_timeout"]["runAfter"] == {"Wait_for_approval": ["TimedOut", "Failed"]}
+
+
+def test_intermediate_approval_keeps_record_pending(schema):
+    """Write_outcome must follow smem.rules.approval_after_answer.
+
+    The expression is evaluated with small Python stand-ins for the Logic Apps
+    functions it uses, for every route length, step and outcome.
+    """
+    from smem import rules
+
+    f = next(x for x in FLOWS if x["name"] == "SME-ProcessApprovalRecord")
+    record = f["properties"]["definition"]["actions"]["Try"]["actions"]["Until_decided"]["actions"]["Record_answer"]["actions"]
+    expr = record["Write_outcome"]["inputs"]["parameters"]["item/sme_status"]
+    assert expr.startswith("@")
+    py = (expr[1:].replace("body('Wait_for_approval')?['outcome']", "outcome")
+          .replace("if(", "if_(").replace("not(", "not_("))
+    labels = {v: k for k, v in schema["choices"]["approvalstatus"]["options"].items()}
+    funcs = {"if_": lambda c, a, b: a if c else b, "not_": lambda x: not x, "equals": lambda a, b: a == b,
+             "less": lambda a, b: a < b, "add": lambda a, b: a + b, "length": len}
+    for route in (["department_manager"], ["department_manager", "hospital_admin"]):
+        for step in range(len(route)):
+            for approved in (True, False):
+                env = {**funcs, "outcome": "Approve" if approved else "Reject",
+                       "variables": lambda n, route=route, step=step: {"route": route, "step": step}[n]}
+                got = labels[eval(py, {"__builtins__": {}}, env)]  # noqa: S307 - expression built by build_flows.py
+                assert got == rules.approval_after_answer(route, step, approved)[0], (route, step, approved)
+
+
+def test_daily_report_counts_the_local_day():
+    """"Today" in the 18:00 IST report starts at midnight IST, not at midnight UTC (05:30 IST)."""
+    f = next(x for x in FLOWS if x["name"] == "SME-DailyWeeklyReports")
+    acts = f["properties"]["definition"]["actions"]["Try"]["actions"]
+    for name in ("Opened_today", "Closed_today"):
+        filt = acts[name]["inputs"]["parameters"]["$filter"]
+        assert "convertToUtc(startOfDay(convertFromUtc(utcNow(), 'India Standard Time')), 'India Standard Time')" in filt, name

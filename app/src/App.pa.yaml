@@ -3,7 +3,8 @@
 # Data sources (add in Studio: Data > Add data > Dataverse):
 #   Equipment, Equipment Categories, Hospital Departments, Equipment Locations,
 #   Technicians, Maintenance Requests, Maintenance Schedules, Maintenance History,
-#   Repair Parts, Repair Costs, Approval Records, Notifications, Audit Logs, Users
+#   Repair Parts, Repair Costs, Approval Records, Notifications, Audit Logs, Users,
+#   Environment Variable Definitions, Environment Variable Values
 #
 # The role flags below only shape the user interface. Dataverse security roles
 # (dataverse/security-roles.yaml) are what actually allow or refuse a change.
@@ -31,6 +32,14 @@ App:
       Set(gblRoleLabel, If(gblIsAdmin, "Hospital Administrator", gblIsEngineer, "Biomedical Engineer",
           gblIsManager, "Department Manager", gblIsTech, "Maintenance Technician", "No solution role"));
       Set(gblMyTech, LookUp(Technicians, Email = User().Email));
+      // Approval settings from the solution's environment variables: the current value, else the default.
+      ClearCollect(colEnvVars, ForAll(
+          Filter('Environment Variable Definitions', 'Schema Name' in ["sme_ReplacementApprovalThreshold", "sme_AdminEmail"]) As d,
+          {Name: d.'Schema Name',
+           Value: Coalesce(LookUp('Environment Variable Values', 'Environment Variable Definition'.'Environment Variable Definition' = d.'Environment Variable Definition').Value,
+                           d.'Default Value')}));
+      Set(gblReplacementThreshold, Value(LookUp(colEnvVars, Name = "sme_ReplacementApprovalThreshold").Value));
+      Set(gblAdminEmail, LookUp(colEnvVars, Name = "sme_AdminEmail").Value);
       // Navigation, filtered by role.
       ClearCollect(colNav,
           {Label: "Dashboard", Icon: Icon.Home, Screen: scrDashboard, Show: true},

@@ -76,13 +76,14 @@ def main() -> None:
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--only", help="load one CSV, e.g. equipment")
     args = ap.parse_args()
-    schema = yaml.safe_load(open(ROOT / "dataverse" / "schema.yaml", encoding="utf-8"))
+    schema = yaml.safe_load((ROOT / "dataverse" / "schema.yaml").read_text(encoding="utf-8"))
     tables = {t["logicalName"]: t for t in schema["tables"]}
     dv = Dataverse(args.url, dry_run=args.dry_run)
     for csv_name, logical in ORDER:
         if args.only and args.only != csv_name:
             continue
-        rows = list(csv.DictReader(open(ROOT / "data" / f"{csv_name}.csv", encoding="utf-8")))
+        with open(ROOT / "data" / f"{csv_name}.csv", encoding="utf-8", newline="") as f:
+            rows = list(csv.DictReader(f))
         for row in rows:
             dv.request("PATCH", f"{entity_set(logical)}({row['id']})", to_payload(row, tables[logical], schema))
         print(f"{csv_name:22s} {len(rows):5d} rows {'planned' if args.dry_run else 'upserted'}")

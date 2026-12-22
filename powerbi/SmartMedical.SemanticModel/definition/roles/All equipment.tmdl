@@ -1,0 +1,2 @@
+role 'All equipment'
+	modelPermission: read

@@ -41,7 +41,7 @@ def main() -> None:
     ap.add_argument("--url", required=True)
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args()
-    cfg = yaml.safe_load(open(ROOT / "dataverse" / "security-roles.yaml", encoding="utf-8"))
+    cfg = yaml.safe_load((ROOT / "dataverse" / "security-roles.yaml").read_text(encoding="utf-8"))
     dv = Dataverse(args.url, dry_run=args.dry_run)
 
     root_bu = "00000000-0000-0000-0000-000000000000"

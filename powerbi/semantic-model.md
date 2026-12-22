@@ -51,7 +51,8 @@ All single direction, many-to-one.
 
 ## Row-level security
 
-Two roles in the model, mirroring Dataverse:
+Two roles in the model, mirroring Dataverse (`SmartMedical.SemanticModel/definition/roles/`, written by
+`scripts/build_powerbi_model.py`; add members to the roles after publishing to the Power BI service):
 
 - **All equipment** (Hospital Administrator, Biomedical Engineer): no filter.
 - **My department** (Department Manager):

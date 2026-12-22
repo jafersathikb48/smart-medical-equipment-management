@@ -19,6 +19,14 @@ import urllib.error
 import urllib.request
 
 
+def retry_after_seconds(header: str | None, default: float) -> float:
+    """Seconds to wait from a Retry-After header, which may be seconds (possibly fractional) or missing."""
+    try:
+        return max(0.0, float(header)) if header else default
+    except ValueError:  # an HTTP date: Dataverse sends seconds, so fall back to back-off
+        return default
+
+
 class DataverseError(RuntimeError):
     def __init__(self, status: int, body: str):
         super().__init__(f"HTTP {status}: {body[:500]}")
@@ -28,6 +36,9 @@ class DataverseError(RuntimeError):
 
 class Dataverse:
     def __init__(self, url: str, token: str | None = None, dry_run: bool = False):
+        if not url.lower().startswith("https://"):
+            # The bearer token goes with every request; never send it over plain HTTP.
+            raise SystemExit(f"--url must start with https:// (got {url!r}).")
         self.base = url.rstrip("/") + "/api/data/v9.2/"
         self.token = token or os.environ.get("DATAVERSE_TOKEN", "")
         self.dry_run = dry_run
@@ -53,7 +64,7 @@ class Dataverse:
                 text = e.read().decode(errors="replace")
                 # 429 and 503 are throttling: wait as told, then retry.
                 if e.code in (429, 503) and attempt < retries:
-                    time.sleep(int(e.headers.get("Retry-After", 2 ** attempt)))
+                    time.sleep(retry_after_seconds(e.headers.get("Retry-After"), 2 ** attempt))
                     continue
                 raise DataverseError(e.code, text) from None
         raise RuntimeError("unreachable")

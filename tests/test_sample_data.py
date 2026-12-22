@@ -175,3 +175,33 @@ def test_data_has_every_state_the_demo_needs(data):
     assert {a["sme_approvaltype"] for a in data["approvalrecords"]} == {"Repair Cost", "Replacement", "Maintenance"}
     assert any(int(r["sme_escalationlevel"]) == 3 for r in data["maintenancerequests"])
     assert any(n["sme_status"] == "Failed" for n in data["notifications"])
+
+
+def test_faults_and_parts_match_the_device_category(data):
+    """A breakdown describes a fault of that kind of device and uses its parts (no X-ray tube in an MRI scanner)."""
+    import generate_sample_data as gen
+
+    eq = {e["id"]: e for e in data["equipment"]}
+    req = {r["id"]: r for r in data["maintenancerequests"]}
+    for r in req.values():
+        if r["sme_requesttype"] == "Breakdown":
+            code = eq[r["sme_equipment"]]["category_code"]
+            assert r["sme_description"].split(". ")[0] in gen.FAULTS[code], (r["sme_requestnumber"], code)
+    for p in data["repairparts"]:
+        code = eq[req[p["sme_maintenancerequest"]]["sme_equipment"]]["category_code"]
+        assert (p["sme_name"], p["sme_partnumber"], int(float(p["sme_unitcost"]))) in gen.PARTS[code], (p["sme_name"], code)
+
+
+def test_breakdown_history_status_before_follows_the_rule(data):
+    req = {r["id"]: r for r in data["maintenancerequests"]}
+    for h in data["maintenancehistory"]:
+        if h["sme_eventtype"] == "Breakdown Repair":
+            r = req[h["sme_maintenancerequest"]]
+            assert h["sme_statusbefore"] == rules.equipment_status_after("Breakdown", r["sme_priority"], "New", "Available", 0)
+
+
+def test_decided_two_approver_records_end_with_the_administrator(data):
+    for a in data["approvalrecords"]:
+        if a["sme_approvaltype"] == "Repair Cost" and a["sme_status"] in ("Approved", "Rejected") and \
+                len(rules.approval_route("Repair Cost", float(a["sme_amount"]))) > 1:
+            assert a["sme_approveremail"] == "hospital.admin@contosohospital.example" and a["sme_escalationlevel"] == "1"

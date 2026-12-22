@@ -264,12 +264,22 @@ Screens:
                                     Width: =130
                                     OnSelect: |-
                                       =// Re-read first: the approver may already have answered in Outlook or Teams.
+                                      // Same rule as smem.rules.approval_after_answer: above the replacement threshold the
+                                      // department manager's approval is not final; the record stays Pending and moves to the
+                                      // hospital administrator. If the threshold cannot be read, the approval is never final.
                                       With({cur: LookUp('Approval Records', 'Approval Record' = ctxSel.'Approval Record')},
-                                          If(!(cur.Status in ['Approval Status'.Pending, 'Approval Status'.Escalated]),
-                                              Notify("Already decided: " & cur.Status, NotificationType.Information),
-                                              UpdateContext({ctxSel: Patch('Approval Records', cur, {Status: 'Approval Status'.Approved, 'Responded On': Now(),
-                                                  'Approver Comments': Trim(txtComment_Apr.Text), 'Approver Email': User().Email})});
-                                              Notify("Approved.", NotificationType.Success)))
+                                          With({final: cur.'Approval Type' = 'Approval Type'.Maintenance || gblIsAdmin || cur.'Escalation Level' >= 1 ||
+                                                       (!IsBlank(gblReplacementThreshold) && Coalesce(cur.Amount, 0) <= gblReplacementThreshold)},
+                                              If(!(cur.Status in ['Approval Status'.Pending, 'Approval Status'.Escalated]),
+                                                  Notify("Already decided: " & cur.Status, NotificationType.Information),
+                                                  final,
+                                                  UpdateContext({ctxSel: Patch('Approval Records', cur, {Status: 'Approval Status'.Approved, 'Responded On': Now(),
+                                                      'Approver Comments': Trim(txtComment_Apr.Text), 'Approver Email': User().Email})});
+                                                  Notify("Approved.", NotificationType.Success),
+                                                  UpdateContext({ctxSel: Patch('Approval Records', cur, {Status: 'Approval Status'.Pending, 'Escalation Level': 1,
+                                                      'Approver Email': gblAdminEmail, 'Respond By': DateAdd(Now(), 48, TimeUnit.Hours),
+                                                      'Approver Comments': "Approved by " & User().Email & ": " & Trim(txtComment_Apr.Text)})});
+                                                  Notify("Approved. The hospital administrator approves next.", NotificationType.Success))))
                               - btnReject_Apr:
                                   Control: Classic/Button@2.2.0
                                   Properties:

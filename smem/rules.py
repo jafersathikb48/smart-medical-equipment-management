@@ -8,9 +8,9 @@ with exactly the logic the flows use. tests/test_rules.py covers every function.
 
 from __future__ import annotations
 
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
-from typing import Iterable, Optional, Sequence
 
 OPEN_STATUSES = frozenset({"New", "Assigned", "In Progress", "Awaiting Parts", "Awaiting Approval"})
 CLOSED_STATUSES = frozenset({"Completed", "Verified", "Cancelled", "Duplicate"})
@@ -46,7 +46,7 @@ class Technician:
 
 @dataclass
 class Assignment:
-    technician: Optional[Technician]
+    technician: Technician | None
     reason: str
 
 
@@ -84,7 +84,7 @@ def due_date_for(priority: str, reported_on: datetime) -> datetime:
     return reported_on + timedelta(hours=hours)
 
 
-def is_duplicate_request(equipment_id: str, request_type: str, existing: Iterable[dict]) -> Optional[dict]:
+def is_duplicate_request(equipment_id: str, request_type: str, existing: Iterable[dict]) -> dict | None:
     """Return the open request that a new one would duplicate, if any.
 
     A request duplicates another when it is for the same equipment and of the
@@ -97,7 +97,7 @@ def is_duplicate_request(equipment_id: str, request_type: str, existing: Iterabl
     return None
 
 
-def is_duplicate_equipment(manufacturer: str, serial: str, existing: Iterable[dict], ignore_id: Optional[str] = None) -> bool:
+def is_duplicate_equipment(manufacturer: str, serial: str, existing: Iterable[dict], ignore_id: str | None = None) -> bool:
     """Same rule as alternate key sme_ak_equipment_serial, case and space insensitive."""
     key = (manufacturer.strip().casefold(), serial.strip().upper())
     return any(
@@ -182,7 +182,22 @@ def approval_route(approval_type: str, amount: float, cost_threshold: float = 50
     raise ValueError(f"Unknown approval type {approval_type}")
 
 
-def approval_after_timeout(route: list[str], step: int) -> tuple[Optional[str], int]:
+def approval_after_answer(route: list[str], step: int, approved: bool) -> tuple[str, int]:
+    """Record status and step after the approver at route[step] answers.
+
+    A rejection is final. An approval is final only from the last approver on
+    the route; before that the record stays Pending and moves to the next
+    approver, so SME-ApplyApprovalDecision (which fires on Approved) never
+    releases a cost that still needs the hospital administrator.
+    """
+    if not approved:
+        return "Rejected", step
+    if step + 1 < len(route):
+        return "Pending", step + 1
+    return "Approved", step
+
+
+def approval_after_timeout(route: list[str], step: int) -> tuple[str | None, int]:
     """Who gets an approval that timed out at route[step], and the new escalation level.
 
     It moves to the next approver in the route; past the end it goes to the
@@ -199,7 +214,7 @@ def next_pm_due(last_performed: date, frequency_days: int) -> date:
     return last_performed + timedelta(days=frequency_days)
 
 
-def pm_reminder_due(next_due: date, reminder_days: int, last_reminder_on: Optional[date], today: date) -> bool:
+def pm_reminder_due(next_due: date, reminder_days: int, last_reminder_on: date | None, today: date) -> bool:
     """Send a PM reminder once the window opens, once per due date.
 
     Same rule as flow SME-PMReminders: today is inside [next_due - reminder_days,

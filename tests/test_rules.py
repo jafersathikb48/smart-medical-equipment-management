@@ -120,6 +120,13 @@ class TestApprovals:
         with pytest.raises(ValueError):
             rules.approval_route("Other", 1)
 
+    def test_first_of_two_approvals_is_not_final(self):
+        route = ["department_manager", "hospital_admin"]
+        assert rules.approval_after_answer(route, 0, True) == ("Pending", 1)
+        assert rules.approval_after_answer(route, 1, True) == ("Approved", 1)
+        assert rules.approval_after_answer(route, 0, False) == ("Rejected", 0)
+        assert rules.approval_after_answer(["department_manager"], 0, True) == ("Approved", 0)
+
     def test_timeout_moves_on_then_to_admin_once(self):
         assert rules.approval_after_timeout(["department_manager", "hospital_admin"], 0) == ("hospital_admin", 1)
         assert rules.approval_after_timeout(["department_manager"], 0) == ("hospital_admin", 1)

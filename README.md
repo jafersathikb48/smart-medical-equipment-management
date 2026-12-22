@@ -16,17 +16,17 @@
 
 In many hospitals a broken infusion pump or ventilator is reported by phone, the biomedical team works out who is free, preventive maintenance lives in a spreadsheet, and nobody can say quickly how much of the equipment is actually available. Costly repairs wait in someone's inbox.
 
-This solution puts the whole maintenance cycle on Dataverse. Staff report a breakdown in the canvas app, and a second report for a device that already has an open request is caught as a duplicate. A flow assigns a technician by skill, shift and current workload within seconds and messages them in Teams and Outlook. The equipment status follows the work: out of service for a critical fault, under maintenance during repair, available again only after an engineer verifies the fix. Critical breakdowns escalate in three levels if they are not started or resolved in time, repair costs above a threshold go to the department manager for approval with a 48-hour timeout, preventive maintenance reminders go out once per cycle, and Power BI shows availability, completion, breakdown trends, expenditure, PM compliance and technician workload.
+This solution puts the whole maintenance cycle on Dataverse. Staff report a breakdown in the canvas app, and a second report for a device that already has an open request is caught as a duplicate. A flow assigns a technician by skill, shift and current workload within seconds and messages them in Teams and Outlook. The equipment status follows the work: out of service for a critical fault, under maintenance during repair, available again only after an engineer verifies the fix. Critical breakdowns escalate in three levels if they are not started or resolved in time, repair costs above a threshold go to the department manager for approval with a 48-hour timeout (and on to the hospital administrator for large amounts), preventive maintenance reminders go out once per cycle, and Power BI shows availability, completion, breakdown trends, expenditure, PM compliance and technician workload.
 
 The business rules are written once as a tested Python reference (`smem/rules.py`), and the flows, the app formulas and the sample data follow it. The flows are generated from code, so error handling, retries and duplicate protection are the same in all ten.
 
-**Everything is built and checked by 198 automated tests, and the Power BI report runs in Power BI Desktop on the sample data. The app and flows have not been deployed to a Power Platform tenant yet**; [docs/blockers.md](docs/blockers.md) lists exactly what that leaves unverified.
+**Everything is built and checked by 210 automated tests, and the Power BI report runs in Power BI Desktop on the sample data. The app and flows have not been deployed to a Power Platform tenant yet**; [docs/blockers.md](docs/blockers.md) lists exactly what that leaves unverified.
 
 ## Features
 
 | Area | Capability |
 |---|---|
-| **Dashboard** | Total equipment, availability, open requests, critical alerts, overdue PM and recent requests; scoped to the user's department for managers and to their own work for technicians. |
+| **Dashboard** | Total equipment, availability, open requests, critical alerts, overdue PM and pending approvals; Dataverse security scopes it to the user's department for managers, and the maintenance list opens on a technician's own requests. |
 | **Equipment** | Register, edit and search by name, asset tag, serial number, category, department, location and status. Warranty tracking, full maintenance history per device, and duplicate serial numbers blocked by a manufacturer + serial alternate key. |
 | **Maintenance requests** | Breakdown, preventive, calibration and inspection requests. Priority sets the due date (critical 8 h, high 24 h, medium 72 h, low 7 days). Status flow New, Assigned, In Progress, Awaiting Parts, Awaiting Approval, Completed, Verified, with parts and labour costs per request. |
 | **Technician assignment** | Primary skill before secondary, on shift for critical work, below capacity, then fewest open requests and highest certification. Workload is recounted from open work, never incremented. |
@@ -72,7 +72,7 @@ Power BI Desktop, built from the sample CSVs in `data/` (`powerbi/SmartMedical.p
 | Automation | Power Automate cloud flows with the Dataverse, Office 365 Outlook, Microsoft Teams and Approvals connectors |
 | Analytics | Power BI (Power Query M, DAX, row-level security) |
 | Security | Dataverse security roles, business units, owner teams, column security |
-| Tooling | Python 3.10+ (PyYAML), Dataverse Web API, pytest, GitHub Actions |
+| Tooling | Python 3.10+ (PyYAML), Dataverse Web API, pytest, ruff, GitHub Actions |
 
 ## Architecture
 
@@ -104,7 +104,7 @@ smart-medical-equipment-management/
 ├── smem/                  # reference business rules and KPI definitions
 ├── scripts/               # sample data generator, Dataverse deployment scripts, doc generators
 ├── data/                  # sample data, one CSV per table
-├── tests/                 # 198 tests
+├── tests/                 # 210 tests
 └── docs/                  # architecture, data model, deployment guide, testing, blockers
 ```
 
@@ -162,7 +162,7 @@ python scripts/deploy_security.py --url https://<org>.crm.dynamics.com
 python scripts/load_sample_data.py --url https://<org>.crm.dynamics.com
 ```
 
-Then paste the screens into Power Apps Studio, import the flows with their connection references, and turn the flows on after the data is loaded. Every script accepts `--dry-run`.
+Then paste the screens into Power Apps Studio, import the flows with their connection references, and turn the flows on after the data is loaded. Each of the three scripts accepts `--dry-run`.
 
 **Open the Power BI report without an environment:** clone to `C:\projects\smart-medical-equipment-management`, open `powerbi/SmartMedical.pbip` in Power BI Desktop and select **Refresh**. It loads the sample CSVs in `data/`. For another folder, change the `CsvFolder` parameter (Transform data > Edit parameters). [powerbi/csv-quickstart.md](powerbi/csv-quickstart.md) has the details.
 
@@ -181,16 +181,17 @@ With the sample data, the report shows the values in [docs/expected-kpis.md](doc
 
 ## Testing
 
-`python -m pytest` runs 198 tests:
+`python -m pytest` runs 210 tests:
 
 - the business rules;
 - the schema and security roles;
 - every flow: action references, retry policies, error handling, duplicate protection, and columns and choice values against the schema;
 - the integrity of the sample data;
 - the canvas app source;
-- the deployment plan and the KPIs.
+- the deployment plan, the Dataverse client, the KPIs and the Power BI row-level security roles;
+- that every JSON, YAML and CSV file in the repository parses.
 
-GitHub Actions runs them on Python 3.10 and 3.13 and fails if the generated flows or docs are out of date. What these tests cannot cover, and the 14-step test plan for a live environment, are in [docs/testing.md](docs/testing.md).
+GitHub Actions lints the code with ruff, runs the tests on Python 3.10 to 3.13, and fails if the generated flows, docs, Power BI project or sample data are out of date. What these tests cannot cover, and the 14-step test plan for a live environment, are in [docs/testing.md](docs/testing.md).
 
 ## Limitations
 

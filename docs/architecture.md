@@ -161,7 +161,10 @@ requests every time, so a doubled or retried run cannot drift the counter.
 **Approvals in two flows.** The approval engine only records outcomes on the
 approval row; a separate flow applies the outcome. A decision made in the
 app, in Outlook or in Teams goes through the same code path, and the first
-decision wins because every writer re-reads the row first.
+decision wins because every writer re-reads the row first. When an amount
+also needs the hospital administrator, the department manager's approval is
+not final: the row stays Pending and moves to the administrator, so the
+cost is released only by the last approver (`smem.rules.approval_after_answer`).
 
 **What is not here.** No plug-ins or PCF controls: everything is low-code, so
 a Power Platform maker can maintain it. No real devices are integrated; the

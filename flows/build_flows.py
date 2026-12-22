@@ -30,7 +30,7 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
-SCHEMA = yaml.safe_load(open(ROOT / "dataverse" / "schema.yaml", encoding="utf-8"))
+SCHEMA = yaml.safe_load((ROOT / "dataverse" / "schema.yaml").read_text(encoding="utf-8"))
 OUT = ROOT / "flows" / "definitions"
 
 
@@ -617,19 +617,21 @@ def f_process_approval() -> dict:
             "WebhookApprovalCreationInput/enableReassignment": True,
         }, after=ok("Set_current_approver"), kind="OpenApiConnectionWebhook", retry=None, extra={"limit": {"timeout": "PT48H"}}),
         # Answered in Outlook/Teams: write it back unless someone already decided in the app.
+        # Same rule as smem.rules.approval_after_answer: an approval from anyone but the last approver
+        # keeps the record Pending, because SME-ApplyApprovalDecision acts on Approved straight away.
         "Reread_after_answer": dv_get("sme_approvalrecord", rid, select="sme_status", after=ok("Wait_for_approval")),
         "Record_answer": cond(pending_or_escalated(cur), {
             "Write_outcome": dv_update("sme_approvalrecord", rid, {
-                "sme_status": f"@if(equals(body('Wait_for_approval')?['outcome'], 'Approve'), {ch('approvalstatus', 'Approved')}, {ch('approvalstatus', 'Rejected')})",
+                "sme_status": "@if(not(equals(body('Wait_for_approval')?['outcome'], 'Approve')), " + str(ch("approvalstatus", "Rejected")) + ", "
+                              "if(less(add(variables('step'), 1), length(variables('route'))), " + str(ch("approvalstatus", "Pending")) + ", "
+                              + str(ch("approvalstatus", "Approved")) + "))",
                 "sme_respondedon": "@{utcNow()}",
                 "sme_comments": "@{first(body('Wait_for_approval')?['responses'])?['comments']}",
                 "sme_approveremail": "@{first(body('Wait_for_approval')?['responses'])?['responder']?['email']}"}),
             # Approved but a second approver is on the route (amount above the replacement threshold): keep going.
             "Next_or_done": cond({"and": [{"equals": ["@body('Wait_for_approval')?['outcome']", "Approve"]},
                                           {"less": ["@add(variables('step'), 1)", "@length(variables('route'))"]}]},
-                                 {"Go_to_next_approver": {"type": "IncrementVariable", "inputs": {"name": "step", "value": 1}, "runAfter": {}},
-                                  "Back_to_pending": dv_update("sme_approvalrecord", rid, {"sme_status": ch("approvalstatus", "Pending")},
-                                                               after=ok("Go_to_next_approver"))},
+                                 {"Go_to_next_approver": {"type": "IncrementVariable", "inputs": {"name": "step", "value": 1}, "runAfter": {}}},
                                  {"Done_after_answer": set_var("decided", True)}, after=ok("Write_outcome")),
         }, {"Decided_in_app": set_var("decided", True)}, after=ok("Reread_after_answer")),
         # No answer in 48 h: move to the next approver, or to the administrator once (smem.rules.approval_after_timeout).
@@ -679,7 +681,7 @@ def f_apply_decision() -> dict:
     rec = "outputs('Get_record')?['body/{}']"
     actions = {
         "Get_record": dv_get("sme_approvalrecord", rid),
-        **claim(f"APPROVAL|@{{triggerOutputs()?['body/sme_approvalrecordid']}}|@{{triggerOutputs()?['body/sme_status']}}",
+        **claim("APPROVAL|@{triggerOutputs()?['body/sme_approvalrecordid']}|@{triggerOutputs()?['body/sme_status']}",
                 "Approval decided: @{" + rec.format("sme_name") + "}", "Status Change", "Email", "@{" + rec.format("sme_approveremail") + "}",
                 after=ok("Get_record")),
         "By_type": {"type": "Switch", "expression": "@" + rec.format("sme_approvaltype"), "runAfter": ok("Claim_notification"), "cases": {
@@ -863,12 +865,14 @@ def f_reports() -> dict:
                  f"<condition attribute='sme_approvalstatus' operator='in'><value>{ch('costapproval', 'Approved')}</value><value>{ch('costapproval', 'Not Required')}</value></condition>"
                  "</filter></entity></fetch>")
     is_monday = "equals(dayOfWeek(convertFromUtc(utcNow(), 'India Standard Time')), 1)"
+    # Midnight in the hospital's time zone (the report runs at 18:00 IST, when UTC midnight was 05:30 IST).
+    day_start = "convertToUtc(startOfDay(convertFromUtc(utcNow(), 'India Standard Time')), 'India Standard Time')"
     actions = {
         **claim("DAILYREPORT|all|@{formatDateTime(utcNow(), 'yyyy-MM-dd')}", "Daily equipment report @{formatDateTime(utcNow(), 'dd MMM yyyy')}",
                 "Report", "Email", "@{" + env("sme_ReportRecipients") + "}"),
         "Equipment_by_status": dv_list("sme_equipment", fetch=by_status, after=ok("Claim_notification")),
-        "Opened_today": dv_list("sme_maintenancerequest", filt="createdon ge @{startOfDay(utcNow())}", select="sme_maintenancerequestid", after=ok("Claim_notification")),
-        "Closed_today": dv_list("sme_maintenancerequest", filt=f"sme_completedon ge @{{startOfDay(utcNow())}}", select="sme_maintenancerequestid", after=ok("Claim_notification")),
+        "Opened_today": dv_list("sme_maintenancerequest", filt="createdon ge @{" + day_start + "}", select="sme_maintenancerequestid", after=ok("Claim_notification")),
+        "Closed_today": dv_list("sme_maintenancerequest", filt="sme_completedon ge @{" + day_start + "}", select="sme_maintenancerequestid", after=ok("Claim_notification")),
         "Open_critical": dv_list("sme_maintenancerequest", filt=f"{OPEN_IN} and sme_priority eq {CRIT}",
                                  select="sme_requestnumber,sme_title,sme_escalationlevel", after=ok("Claim_notification")),
         "Overdue_pm": dv_list("sme_maintenanceschedule", filt="sme_isactive eq true and sme_nextdue lt @{formatDateTime(utcNow(), 'yyyy-MM-dd')}",

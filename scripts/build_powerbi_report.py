@@ -5,7 +5,10 @@
 Overview, Breakdowns, Expenditure, Preventive Maintenance and Technicians.
 Page and visual names are hashes of their titles, so a rerun changes only what changed.
 """
-import hashlib, json, pathlib, shutil
+import hashlib
+import json
+import pathlib
+import shutil
 
 defn = pathlib.Path(__file__).resolve().parent.parent / "powerbi/SmartMedical.Report/definition"
 VS = "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.16.0/schema.json"

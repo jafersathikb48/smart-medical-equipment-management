@@ -205,7 +205,7 @@
                 },
                 "parameters": {
                   "entityName": "sme_maintenancerequests",
-                  "$filter": "createdon ge @{startOfDay(utcNow())}",
+                  "$filter": "createdon ge @{convertToUtc(startOfDay(convertFromUtc(utcNow(), 'India Standard Time')), 'India Standard Time')}",
                   "$select": "sme_maintenancerequestid"
                 },
                 "authentication": "@parameters('$authentication')",
@@ -233,7 +233,7 @@
                 },
                 "parameters": {
                   "entityName": "sme_maintenancerequests",
-                  "$filter": "sme_completedon ge @{startOfDay(utcNow())}",
+                  "$filter": "sme_completedon ge @{convertToUtc(startOfDay(convertFromUtc(utcNow(), 'India Standard Time')), 'India Standard Time')}",
                   "$select": "sme_maintenancerequestid"
                 },
                 "authentication": "@parameters('$authentication')",

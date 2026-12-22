@@ -86,29 +86,57 @@ TECHNICIANS = [
     ("Fatima Sheikh", "Infusion", ["General Biomedical"], "Level I", True, 7),
 ]
 
+# Faults and parts are per device category, so a ventilator never gets an
+# X-ray tube. List lengths and part prices are part of the seeded data set:
+# changing them changes every generated number, including docs/expected-kpis.md.
 FAULTS = {
-    "Life Support": ["Pressure sensor reading out of tolerance during self-test", "Alarm module fails to sound on disconnection test",
-                     "Unit shuts down after 20 minutes on battery", "Flow sensor error E-214 shown at start-up", "Touchscreen unresponsive in lower half"],
-    "Patient Monitoring": ["SpO2 module shows intermittent signal loss", "NIBP cuff fails to inflate", "Display flickers and resets to home screen",
-                           "ECG lead-off alarm with leads connected", "Battery does not hold charge beyond 30 minutes"],
-    "Infusion": ["Occlusion alarm triggered with free-flowing line", "Door latch does not lock the cassette", "Rate accuracy outside 5% in check",
-                 "Keypad buttons stick", "Air-in-line sensor gives false alarms"],
-    "Imaging": ["Image artefacts across detector panel", "Gantry rotation error during warm-up", "Workstation fails to send images to PACS",
-                "Cooling system temperature warning", "Probe shows dead elements at edge of image"],
-    "Surgical": ["Gas mixer fails leak test", "Return electrode alarm with pad attached", "Vaporiser interlock not engaging",
-                 "Foot pedal intermittent", "Output power below set value in test"],
-    "Sterilisation": ["Chamber does not reach 134 C", "Door seal leaking steam", "Cycle aborts in drying phase", "Printer not recording cycle data"],
-    "Laboratory": ["Calibration fails on pH electrode", "Sample probe blocked", "Reagent pack not recognised", "Results drift against QC material"],
+    "VENT": ["Expiratory flow sensor fails calibration at start-up", "Disconnection alarm does not sound in alarm test",
+             "Unit shuts down after 20 minutes on internal battery", "Measured FiO2 8% below set value", "Touchscreen unresponsive in lower half"],
+    "DEFIB": ["Fails daily self-test with charge error", "Charge to 200 J takes longer than 10 seconds",
+              "Battery indicator drops to empty after two shocks", "ECG trace noisy through pads", "Printer does not record event summary"],
+    "INCUB": ["Air temperature 1.5 C above set point", "Skin temperature probe alarm with probe attached",
+              "Humidifier reservoir low alarm when full", "Airflow alarm and fan noise", "Canopy latch does not hold"],
+    "PMON": ["SpO2 module shows intermittent signal loss", "NIBP cuff fails to inflate", "Display flickers and resets to home screen",
+             "ECG lead-off alarm with leads connected", "Battery does not hold charge beyond 30 minutes"],
+    "ECG": ["Lead-off alarm with all ten leads connected", "Baseline wander on every lead", "Thermal printer prints faded traces",
+            "Battery does not hold charge beyond 30 minutes", "Display flickers and resets to home screen"],
+    "INFP": ["Occlusion alarm triggered with free-flowing line", "Door latch does not lock the cassette", "Rate accuracy outside 5% in check",
+             "Keypad buttons stick", "Air-in-line sensor gives false alarms"],
+    "US": ["Probe shows dead elements at edge of image", "Image freezes during live scanning", "Workstation fails to send images to PACS",
+           "Over-temperature warning and loud cooling fan", "Trackball does not move the cursor"],
+    "CT": ["Ring artefacts across axial images", "Gantry rotation error during warm-up", "Workstation fails to send images to PACS",
+           "Tube cooling temperature warning", "Patient table stops during helical scan"],
+    "MRI": ["Image artefacts traced to the head coil", "Helium level reading dropping faster than normal", "Workstation fails to send images to PACS",
+            "Chiller temperature warning", "Patient table does not move into the bore"],
+    "XRAY": ["Image artefacts across detector panel", "Detector loses wireless connection", "Workstation fails to send images to PACS",
+             "Tube housing temperature warning", "Collimator light does not switch on"],
+    "ANES": ["Fails leak test at the pre-use machine check", "Oxygen flush valve sticks open", "Vaporiser interlock not engaging",
+             "Ventilator bellows does not reach set tidal volume", "CO2 absorber canister leaks"],
+    "ESU": ["Return electrode alarm with pad attached", "Foot pedal intermittent", "Output power below set value in test",
+            "Error code at power-on self-test", "Activation tone not audible"],
+    "AUTOC": ["Chamber does not reach 134 C", "Door seal leaking steam", "Cycle aborts in drying phase", "Printer not recording cycle data"],
+    "BGA": ["Calibration fails on pH electrode", "Sample probe blocked", "Reagent pack not recognised", "Results drift against QC material"],
 }
 
 PARTS = {
-    "Life Support": [("Flow sensor assembly", "FS-220", 420), ("Battery pack 14.4V", "BP-144", 310), ("Pressure transducer", "PT-90", 260), ("Main control board", "MCB-7", 3900)],
-    "Patient Monitoring": [("SpO2 sensor cable", "SC-11", 85), ("NIBP pump", "NP-3", 190), ("LCD panel 12in", "LCD-12", 640), ("Battery pack 10.8V", "BP-108", 150)],
-    "Infusion": [("Door latch kit", "DL-2", 60), ("Keypad membrane", "KM-4", 45), ("Air sensor", "AS-1", 120), ("Pump mechanism", "PM-9", 780)],
-    "Imaging": [("Detector panel", "DP-43", 18500), ("X-ray tube", "XT-150", 42000), ("Cooling pump", "CP-6", 2100), ("Ultrasound probe", "UP-5C", 6400), ("Gantry slip ring brush set", "SR-12", 3200)],
-    "Surgical": [("Vaporiser interlock", "VI-3", 540), ("Foot pedal", "FP-2", 230), ("Gas mixer valve", "GM-8", 980), ("Output relay board", "OR-1", 1350)],
-    "Sterilisation": [("Door seal gasket", "DG-300", 280), ("Heating element", "HE-9", 1650), ("Thermal printer", "TP-2", 210)],
-    "Laboratory": [("pH electrode", "PH-3", 690), ("Sample probe", "SP-7", 340), ("Reagent valve block", "RV-2", 1120)],
+    "VENT": [("Expiratory flow sensor", "FS-220", 420), ("Internal battery pack 14.4V", "BP-144", 310), ("Oxygen sensor cell", "OC-90", 260), ("Main control board", "MCB-7", 3900)],
+    "DEFIB": [("Therapy cable", "TC-22", 420), ("Battery pack 14.4V", "BP-144", 310), ("ECG patient cable", "EC-90", 260), ("High-voltage capacitor board", "HV-7", 3900)],
+    "INCUB": [("Air temperature sensor", "AT-22", 420), ("Backup battery 12V", "BB-12", 310), ("Skin temperature probe", "ST-90", 260), ("Heater control board", "HC-7", 3900)],
+    "PMON": [("SpO2 sensor cable", "SC-11", 85), ("NIBP pump", "NP-3", 190), ("LCD panel 12in", "LCD-12", 640), ("Battery pack 10.8V", "BP-108", 150)],
+    "ECG": [("10-lead patient cable", "LC-10", 85), ("Thermal print head", "TH-3", 190), ("LCD panel 10in", "LCD-10", 640), ("Battery pack 10.8V", "BP-108", 150)],
+    "INFP": [("Door latch kit", "DL-2", 60), ("Keypad membrane", "KM-4", 45), ("Air sensor", "AS-1", 120), ("Pump mechanism", "PM-9", 780)],
+    "US": [("Beamformer board", "BF-43", 18500), ("Main processing unit", "MP-150", 42000), ("Cooling fan assembly", "CF-6", 2100),
+           ("Convex transducer probe", "UP-5C", 6400), ("Trackball assembly", "TB-12", 3200)],
+    "CT": [("Detector module", "DM-43", 18500), ("X-ray tube", "XT-150", 42000), ("Cooling pump", "CP-6", 2100),
+           ("High-voltage cable", "HV-64", 6400), ("Gantry slip ring brush set", "SR-12", 3200)],
+    "MRI": [("Head and neck RF coil", "RC-43", 18500), ("Cryogen cold head", "CH-150", 42000), ("Chiller water pump", "WP-6", 2100),
+            ("Gradient amplifier module", "GA-64", 6400), ("Patient table drive motor", "TM-12", 3200)],
+    "XRAY": [("Flat panel detector", "DP-43", 18500), ("X-ray tube", "XT-150", 42000), ("Collimator lamp and motor kit", "CL-6", 2100),
+             ("High-voltage generator board", "HG-64", 6400), ("Detector battery and charger", "DB-12", 3200)],
+    "ANES": [("Vaporiser interlock", "VI-3", 540), ("Breathing system flow sensor", "BF-2", 230), ("Gas mixer valve", "GM-8", 980), ("Ventilator bellows assembly", "VB-1", 1350)],
+    "ESU": [("Return electrode monitor board", "RE-3", 540), ("Foot pedal", "FP-2", 230), ("High-frequency output transformer", "HF-8", 980), ("Output relay board", "OR-1", 1350)],
+    "AUTOC": [("Door seal gasket", "DG-300", 280), ("Heating element", "HE-9", 1650), ("Thermal printer", "TP-2", 210)],
+    "BGA": [("pH electrode", "PH-3", 690), ("Sample probe", "SP-7", 340), ("Reagent valve block", "RV-2", 1120)],
 }
 
 ROOT_CAUSES = ["Wear and Tear", "User Error", "Electrical Fault", "Software Fault", "Physical Damage", "Calibration Drift", "Unknown"]
@@ -163,7 +191,7 @@ def build(today: date, seed: int) -> dict[str, list[dict]]:
                                     "sme_maxopenassignments": mx, "sme_openassignments": 0})
 
     equipment, n = [], 0
-    for dcode, dname, *_rest, mix in DEPARTMENTS:
+    for dcode, _dname, *_rest, mix in DEPARTMENTS:
         for ccode, count in mix.items():
             crow, models = cats[ccode]
             for k in range(count):
@@ -260,7 +288,7 @@ def build(today: date, seed: int) -> dict[str, list[dict]]:
              "sme_lastescalatedon": "", "sme_progressnotes": "", "sme_resolutionnotes": "",
              "sme_schedule": schedules.get(eq["id"], {}).get("id", "") if rtype == "Preventive" else "",
              "reported_by": rnd.choice(reporters) if rtype == "Breakdown" else f"biomed.lead@{DOMAIN}",
-             "sme_description": (rnd.choice(FAULTS[skill]) + ". Reported by ward staff; device tagged and removed from use."
+             "sme_description": (rnd.choice(FAULTS[eq["category_code"]]) + ". Reported by ward staff; device tagged and removed from use."
                                  if rtype == "Breakdown" else
                                  f"Scheduled {rtype.lower()} as per manufacturer service manual and hospital PM policy."),
              "sme_assignmentnote": res.reason, "equipment_name": eq["sme_name"], "department_code": eq["department_code"],
@@ -358,7 +386,7 @@ def build(today: date, seed: int) -> dict[str, list[dict]]:
         labour = round(min(hours, 10) * tech_rate, 2)
         cost_rows = [("Labour", f"Technician time ({min(hours, 10):.1f} h)", labour)]
         if r["sme_requesttype"] == "Breakdown" and r["sme_status"] != "In Progress":
-            opts = PARTS[eq["required_skill"]]
+            opts = PARTS[eq["category_code"]]
             # Expensive parts mostly on expensive devices.
             if eq["sme_purchasecost"] < 100000:
                 opts = [p for p in opts if p[2] < 10000]
@@ -386,8 +414,10 @@ def build(today: date, seed: int) -> dict[str, list[dict]]:
                 level = 1 if (not pending and rnd.random() < 0.2) else 0
                 status = "Pending" if pending else ("Rejected" if rejected else "Approved")
                 appr_status = {"Pending": "Pending", "Rejected": "Rejected", "Approved": "Approved"}[status]
-                approver = (f"{eq['department_code'].lower()}.manager@{DOMAIN}" if level == 0 or len(route) > 1 and level == 0
-                            else f"hospital.admin@{DOMAIN}")
+                # A decided two-approver record ends with the administrator (smem.rules.approval_after_answer).
+                if not pending and len(route) > 1:
+                    level = 1
+                approver = f"{eq['department_code'].lower()}.manager@{DOMAIN}" if level == 0 else f"hospital.admin@{DOMAIN}"
                 data["approvalrecords"].append({
                     "id": appr_id, "sme_name": f"Repair cost approval - {r['sme_requestnumber']}", "sme_approvaltype": "Repair Cost",
                     "sme_status": status, "sme_amount": amount,
@@ -408,7 +438,8 @@ def build(today: date, seed: int) -> dict[str, list[dict]]:
             data["maintenancehistory"].append({
                 "id": gid("hist", r["id"]), "sme_name": f"{etype} - {r['sme_requestnumber']}", "sme_eventtype": etype,
                 "sme_eventdate": r["sme_completedon"], "sme_details": r["sme_resolutionnotes"],
-                "sme_statusbefore": "Out of Service" if r["sme_requesttype"] == "Breakdown" else "Available",
+                # What SME-UpdateEquipmentStatus set when the request was raised.
+                "sme_statusbefore": rules.equipment_status_after(r["sme_requesttype"], r["sme_priority"], "New", "Available", 0),
                 "sme_statusafter": "Available", "sme_downtimehours": r["sme_downtimehours"], "sme_cost": round(total, 2),
                 "sme_equipment": eq["id"], "sme_maintenancerequest": r["id"], "sme_technician": r["sme_assignedtechnician"]})
 
@@ -523,7 +554,7 @@ def main() -> None:
     for name, rows in data.items():
         cols = list(dict.fromkeys(k for r in rows for k in r))
         with open(out / f"{name}.csv", "w", newline="", encoding="utf-8") as f:
-            w = csv.DictWriter(f, fieldnames=cols)
+            w = csv.DictWriter(f, fieldnames=cols, lineterminator="\n")  # LF, as committed
             w.writeheader()
             for r in rows:
                 w.writerow({k: fmt(r.get(k, "")) for k in cols})

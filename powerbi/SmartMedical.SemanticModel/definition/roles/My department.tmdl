@@ -1,0 +1,4 @@
+role 'My department'
+	modelPermission: read
+
+	tablePermission 'Hospital Departments' = 'Hospital Departments'[Manager Email] = USERPRINCIPALNAME()

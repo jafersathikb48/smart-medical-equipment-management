@@ -5,7 +5,6 @@ from datetime import date
 import deploy_schema
 import deploy_security
 import load_sample_data
-import yaml
 from smem import kpis
 
 
@@ -78,3 +77,26 @@ def test_expected_kpis_doc_is_current(root, data):
     doc = (root / "docs" / "expected-kpis.md").read_text(encoding="utf-8")
     assert f"| Availability rate | {kpis.availability_rate(data['equipment']):.1%} |" in doc
     assert f"| Open maintenance requests | {kpis.open_requests(data['maintenancerequests'])} |" in doc
+
+
+def test_client_refuses_plain_http_and_parses_retry_after():
+    import pytest
+
+    from dataverse_api import Dataverse, retry_after_seconds
+
+    with pytest.raises(SystemExit):
+        Dataverse("http://contoso.crm.dynamics.com", token="t")
+    assert Dataverse("https://contoso.crm.dynamics.com", dry_run=True).base == "https://contoso.crm.dynamics.com/api/data/v9.2/"
+    assert retry_after_seconds("7", 1) == 7
+    assert retry_after_seconds("0.5", 1) == 0.5
+    assert retry_after_seconds(None, 4) == 4
+    assert retry_after_seconds("Wed, 21 Oct 2026 07:28:00 GMT", 8) == 8
+
+
+def test_powerbi_model_has_department_row_level_security(root):
+    model = root / "powerbi" / "SmartMedical.SemanticModel" / "definition"
+    roles = {p.stem: p.read_text(encoding="utf-8") for p in (model / "roles").glob("*.tmdl")}
+    assert set(roles) == {"All equipment", "My department"}
+    assert "tablePermission" not in roles["All equipment"]
+    assert "'Hospital Departments'[Manager Email] = USERPRINCIPALNAME()" in roles["My department"]
+    assert "column 'Manager Email'" in (model / "tables" / "Hospital Departments.tmdl").read_text(encoding="utf-8")

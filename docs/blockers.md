@@ -19,7 +19,7 @@ something that has been deployed or run.
 
 What *has* been run: the reference rules, the sample data generator, the KPI
 calculations, the flow builder, the schema documentation generator, the
-deployment scripts in dry-run mode, and the 198 automated tests.
+deployment scripts in dry-run mode, and the 210 automated tests.
 
 ## Licensing notes
 

@@ -156,7 +156,7 @@ def main() -> None:
     ap.add_argument("--url", required=True)
     ap.add_argument("--dry-run", action="store_true", help="print the calls without making them")
     args = ap.parse_args()
-    schema = yaml.safe_load(open(ROOT / "dataverse" / "schema.yaml", encoding="utf-8"))
+    schema = yaml.safe_load((ROOT / "dataverse" / "schema.yaml").read_text(encoding="utf-8"))
     dv = Dataverse(args.url, dry_run=args.dry_run)
     sol = schema["solution"]["uniqueName"]
     pub = schema["publisher"]

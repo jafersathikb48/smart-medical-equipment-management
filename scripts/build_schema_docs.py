@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def main() -> None:
-    s = yaml.safe_load(open(ROOT / "dataverse" / "schema.yaml", encoding="utf-8"))
+    s = yaml.safe_load((ROOT / "dataverse" / "schema.yaml").read_text(encoding="utf-8"))
     short = lambda n: n.replace("sme_", "")
     out = ["# Data model", "", "Generated from `dataverse/schema.yaml` by `scripts/build_schema_docs.py`. Do not edit by hand.", "",
            "## Relationships", "", "```mermaid", "erDiagram"]

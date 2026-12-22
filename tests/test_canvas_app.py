@@ -75,7 +75,9 @@ def test_references_to_controls_exist():
 def test_data_sources_are_solution_tables():
     allowed = {"Equipment", "Equipment Categories", "Hospital Departments", "Equipment Locations", "Technicians",
                "Maintenance Requests", "Maintenance Schedules", "Maintenance History", "Repair Parts", "Repair Costs",
-               "Approval Records", "Notifications", "Audit Logs", "Users"}
+               "Approval Records", "Notifications", "Audit Logs", "Users",
+               # read only, for the approval threshold and administrator mailbox
+               "Environment Variable Definitions", "Environment Variable Values"}
     used = set(re.findall(r"(?:Patch|Defaults|LookUp|Filter|CountRows\(Filter)\('([^']+)'", ALL_TEXT))
     assert used <= allowed, used - allowed
 
@@ -93,6 +95,7 @@ def test_role_gating_present():
     ("scrEquipmentEdit", "Warranty expiry must be on or after"),
     ("scrRequestDetail", "Describe the resolution in at least 15 characters"),
     ("scrApprovals", "Already decided"),                  # re-read before deciding
+    ("scrApprovals", "Coalesce(cur.Amount, 0) <= gblReplacementThreshold"),  # manager approval above it is not final
 ])
 def test_validation_rules_present(screen, needle):
     text = (SRC / f"{screen}.pa.yaml").read_text(encoding="utf-8")

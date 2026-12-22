@@ -19,7 +19,11 @@ EXCLUDED = {"Cancelled", "Duplicate"}
 
 
 def load(data_dir: Path) -> dict[str, list[dict]]:
-    return {p.stem: list(csv.DictReader(open(p, encoding="utf-8"))) for p in sorted(Path(data_dir).glob("*.csv"))}
+    out = {}
+    for p in sorted(Path(data_dir).glob("*.csv")):
+        with open(p, encoding="utf-8", newline="") as f:
+            out[p.stem] = list(csv.DictReader(f))
+    return out
 
 
 def _dt(s: str) -> datetime:

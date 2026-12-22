@@ -6,7 +6,9 @@ data-folder is the CsvFolder parameter, the full path of data/ ending with a
 backslash (default C:\\projects\\smart-medical-equipment-management\\data\\).
 Run it after changing a query or a measure, then open powerbi/SmartMedical.pbip.
 """
-import pathlib, re, sys
+import pathlib
+import re
+import sys
 
 repo = pathlib.Path(__file__).resolve().parent.parent
 out = repo / "powerbi/SmartMedical.SemanticModel/definition"
@@ -136,6 +138,17 @@ for i, (ft, fc, tt, tc, active) in enumerate(rels, 1):
     r += f"{T}fromColumn: {q(ft)}.{q(fc)}\n{T}toColumn: {q(tt)}.{q(tc)}"
     rl.append(r)
 (out / "relationships.tmdl").write_text("\n\n".join(rl) + "\n", encoding="utf-8", newline="\n")
+
+# Row-level security, as described in powerbi/semantic-model.md. Members are added in the Power BI service.
+(out / "roles").mkdir(exist_ok=True)
+for f in (out / "roles").glob("*.tmdl"): f.unlink()
+roles = {"All equipment": None,
+         "My department": ("Hospital Departments", "'Hospital Departments'[Manager Email] = USERPRINCIPALNAME()")}
+for name, perm in roles.items():
+    text = f"role {q(name)}\n{T}modelPermission: read\n"
+    if perm:
+        text += f"\n{T}tablePermission {q(perm[0])} = {perm[1]}\n"
+    (out / "roles" / f"{name}.tmdl").write_text(text, encoding="utf-8", newline="\n")
 
 model = (out / "model.tmdl").read_text(encoding="utf-8")
 model = re.sub(r"\nref table .*", "", model).rstrip() + "\n"

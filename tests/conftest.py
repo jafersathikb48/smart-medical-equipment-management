@@ -1,4 +1,3 @@
-import csv
 import sys
 from pathlib import Path
 
@@ -18,17 +17,18 @@ def root():
 
 @pytest.fixture(scope="session")
 def schema():
-    return yaml.safe_load(open(ROOT / "dataverse" / "schema.yaml", encoding="utf-8"))
+    return yaml.safe_load((ROOT / "dataverse" / "schema.yaml").read_text(encoding="utf-8"))
 
 
 @pytest.fixture(scope="session")
 def roles():
-    return yaml.safe_load(open(ROOT / "dataverse" / "security-roles.yaml", encoding="utf-8"))
+    return yaml.safe_load((ROOT / "dataverse" / "security-roles.yaml").read_text(encoding="utf-8"))
 
 
 @pytest.fixture(scope="session")
 def data():
-    return {p.stem: list(csv.DictReader(open(p, encoding="utf-8"))) for p in (ROOT / "data").glob("*.csv")}
+    from smem.kpis import load
+    return load(ROOT / "data")
 
 
 @pytest.fixture(scope="session")
