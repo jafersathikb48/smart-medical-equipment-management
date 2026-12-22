@@ -1,8 +1,8 @@
 # Blockers and what is not done
 
-This project was built without access to a Power Platform tenant. This page
-lists exactly what that blocks, so nothing in the repository is mistaken for
-something that has been deployed or run.
+I built this without access to a Power Platform tenant. This page lists what
+that blocks, so it's clear which parts have actually been deployed or run and
+which haven't.
 
 | Component | State | Blocker | What it takes to finish |
 |---|---|---|---|
@@ -17,18 +17,18 @@ something that has been deployed or run.
 | Screenshots | Power BI report pages, in `docs/screenshots/` | Power Apps screenshots need a tenant | App screenshots after deployment |
 | Live test results | None | No tenant | Run the 14 scenarios in [testing.md](testing.md#test-plan-for-a-live-environment) |
 
-What *has* been run: the reference rules, the sample data generator, the KPI
+What has been run: the reference rules, the sample data generator, the KPI
 calculations, the flow builder, the schema documentation generator, the
 deployment scripts in dry-run mode, and the 210 automated tests.
 
 ## Licensing notes
 
-- The **Power Apps Developer Plan** is free and includes Dataverse, canvas
+- The Power Apps Developer Plan is free and includes Dataverse, canvas
   apps and Power Automate with standard and premium connectors, for
   development and testing only. It requires a work or school account.
-- **Dataverse** is a premium connector: production users need a Power Apps
+- Dataverse is a premium connector: production users need a Power Apps
   Premium or per-app licence.
-- The **Approvals** connector needs Microsoft 365; approvals appear in
+- The Approvals connector needs Microsoft 365; approvals appear in
   Teams and Outlook only for users with those licences.
 - Sharing a Power BI report needs Power BI Pro or Premium per user, or a
   Fabric capacity; Power BI Desktop is free.

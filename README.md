@@ -1,54 +1,42 @@
-<div align="center">
-
 # Smart Medical Equipment Management
-
-**Hospital equipment maintenance on Microsoft Power Platform. Breakdowns are reported in a canvas app, assigned to the right technician by skill, shift and workload, escalated when critical work is late, and costly repairs go through approvals, all on Dataverse with role-based security and Power BI KPIs.**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow?style=flat-square)](LICENSE) ![Power Apps](https://img.shields.io/badge/Power%20Apps-Canvas-742774?style=flat-square&logo=powerapps&logoColor=white) ![Dataverse](https://img.shields.io/badge/Dataverse-13%20tables-0B556A?style=flat-square) ![Power Automate](https://img.shields.io/badge/Power%20Automate-10%20flows-0066FF?style=flat-square&logo=powerautomate&logoColor=white) ![Power BI](https://img.shields.io/badge/Power%20BI-DAX-F2C811?style=flat-square&logo=powerbi&logoColor=black) ![Python](https://img.shields.io/badge/Python-3.10--3.13-3776AB?style=flat-square&logo=python&logoColor=white) [![Tests](https://img.shields.io/github/actions/workflow/status/jafersathikb48/smart-medical-equipment-management/tests.yml?branch=main&style=flat-square&logo=githubactions&logoColor=white&label=Tests)](https://github.com/jafersathikb48/smart-medical-equipment-management/actions/workflows/tests.yml) ![Status](https://img.shields.io/badge/Status-in%20development-orange?style=flat-square)
 
-[Overview](#overview) · [Features](#features) · [Screenshots](#screenshots) · [Architecture](#architecture) · [Getting Started](#getting-started) · [Usage](#usage) · [Testing](#testing) · [Limitations](#limitations)
+Hospital equipment maintenance on Microsoft Power Platform. Staff report breakdowns in a canvas app, a flow assigns the right technician by skill, shift and workload, late critical work gets escalated, and expensive repairs go through approvals. It all runs on Dataverse with role-based security, and Power BI shows the KPIs.
 
-</div>
+In a lot of hospitals, a broken infusion pump or ventilator gets reported by phone, the biomedical team figures out who's free, preventive maintenance lives in a spreadsheet, and nobody can quickly say how much equipment is actually available. Costly repairs sit in someone's inbox. This project moves that whole cycle onto Dataverse.
 
----
+**Where it stands:** 210 automated tests pass, and the Power BI report runs in Power BI Desktop on the sample data. The app and flows haven't been deployed to a Power Platform tenant yet. [docs/blockers.md](docs/blockers.md) lists what that leaves unverified.
 
-## Overview
+## How it works
 
-In many hospitals a broken infusion pump or ventilator is reported by phone, the biomedical team works out who is free, preventive maintenance lives in a spreadsheet, and nobody can say quickly how much of the equipment is actually available. Costly repairs wait in someone's inbox.
+A staff member reports a breakdown in the app. If the device already has an open request, the new one is caught as a duplicate. Within seconds a flow picks a technician and messages them in Teams and Outlook. It prefers a primary skill over a secondary one, requires the technician to be on shift for critical work and below capacity, and then goes for the fewest open requests and highest certification. Workload is always recounted from open work rather than incremented, so it can't drift.
 
-This solution puts the whole maintenance cycle on Dataverse. Staff report a breakdown in the canvas app, and a second report for a device that already has an open request is caught as a duplicate. A flow assigns a technician by skill, shift and current workload within seconds and messages them in Teams and Outlook. The equipment status follows the work: out of service for a critical fault, under maintenance during repair, available again only after an engineer verifies the fix. Critical breakdowns escalate in three levels if they are not started or resolved in time, repair costs above a threshold go to the department manager for approval with a 48-hour timeout (and on to the hospital administrator for large amounts), preventive maintenance reminders go out once per cycle, and Power BI shows availability, completion, breakdown trends, expenditure, PM compliance and technician workload.
+Priority sets the due date: 8 hours for critical, 24 for high, 72 for medium and 7 days for low. Requests can be breakdowns, preventive maintenance, calibration or inspections, and move through New, Assigned, In Progress, Awaiting Parts, Awaiting Approval, Completed and Verified, with parts and labour costs tracked per request.
 
-The business rules are written once as a tested Python reference (`smem/rules.py`), and the flows, the app formulas and the sample data follow it. The flows are generated from code, so error handling, retries and duplicate protection are the same in all ten.
+The equipment status follows the work. A critical fault takes the device out of service, it's under maintenance during the repair, and it only becomes available again once an engineer verifies the fix.
 
-**Everything is built and checked by 210 automated tests, and the Power BI report runs in Power BI Desktop on the sample data. The app and flows have not been deployed to a Power Platform tenant yet**; [docs/blockers.md](docs/blockers.md) lists exactly what that leaves unverified.
+Critical and high breakdowns escalate in three steps: when work hasn't started within the response time, when it isn't resolved in time, and when it's run to twice the resolve time. Repair costs over a threshold go to the department manager for approval, and large amounts go on to the hospital administrator. Approvals can be answered in the app, Teams or Outlook, the first decision wins, and after 48 hours an unanswered approval moves to the administrator.
 
-## Features
+Each device has one preventive maintenance schedule with an interval and a reminder window. Reminders go out once per cycle and the next due date rolls forward when the work is done.
 
-| Area | Capability |
-|---|---|
-| **Dashboard** | Total equipment, availability, open requests, critical alerts, overdue PM and pending approvals; Dataverse security scopes it to the user's department for managers, and the maintenance list opens on a technician's own requests. |
-| **Equipment** | Register, edit and search by name, asset tag, serial number, category, department, location and status. Warranty tracking, full maintenance history per device, and duplicate serial numbers blocked by a manufacturer + serial alternate key. |
-| **Maintenance requests** | Breakdown, preventive, calibration and inspection requests. Priority sets the due date (critical 8 h, high 24 h, medium 72 h, low 7 days). Status flow New, Assigned, In Progress, Awaiting Parts, Awaiting Approval, Completed, Verified, with parts and labour costs per request. |
-| **Technician assignment** | Primary skill before secondary, on shift for critical work, below capacity, then fewest open requests and highest certification. Workload is recounted from open work, never incremented. |
-| **Preventive maintenance** | One schedule per device with interval and reminder window; the next due date rolls forward on completion; compliance and overdue lists. |
-| **Escalation** | Critical and high breakdowns escalate in three levels: not started within the response time, not resolved in time, and twice over the resolve time. |
-| **Approvals** | Repair cost, replacement and maintenance approvals routed by type and amount. Approve in the app, Teams or Outlook; after 48 h the approval moves to the hospital administrator; the first decision wins. |
-| **Automation** | Ten flows: assignment, assignment notice, PM reminders, critical escalation, cost approval request, approval engine, decision handler, equipment status, overdue notices, and daily and weekly reports. |
-| **Reliability** | Try and Catch scopes in every flow, an audit log row and a Teams alert on failure, exponential retry on every connector call, and dedupe keys so a repeated trigger never sends twice. |
-| **Security** | Four roles: Hospital Administrator, Biomedical Engineer, Maintenance Technician and Department Manager. Departments are business units, technicians edit only requests they own, purchase cost is hidden by column security, and history and audit rows are append-only. |
-| **Analytics** | Power BI model with DAX measures, five report pages and row-level security by department. Builds from Dataverse or, with no environment, from the sample CSVs. |
-| **Sample data** | One year for a fictional 10-department hospital: 130 devices, 14 technicians, 332 requests, costs, parts, approvals and notifications, generated by replaying the business rules. No patient data. |
-| **Deployment** | Python scripts create the schema, roles and data through the Dataverse Web API, with a dry-run mode. |
+The dashboard shows total equipment, availability, open requests, critical alerts, overdue PM and pending approvals. Dataverse security scopes it to the manager's own department, and technicians land on their own requests. Equipment can be registered, edited and searched by name, asset tag, serial number, category, department, location and status, with warranty tracking and full maintenance history. A manufacturer + serial alternate key blocks duplicate serial numbers.
 
-## Screenshots
+There are ten flows: assignment, assignment notice, PM reminders, critical escalation, cost approval request, approval engine, decision handler, equipment status, overdue notices, and daily and weekly reports. Every one of them has Try and Catch scopes that write an audit log row and post a Teams alert on failure, exponential retry on every connector call, and a dedupe key so a repeated trigger never sends twice.
 
-Power BI Desktop, built from the sample CSVs in `data/` (`powerbi/SmartMedical.pbip`). The app and flows are not deployed yet, so there are no app screenshots.
+Security uses four roles: Hospital Administrator, Biomedical Engineer, Maintenance Technician and Department Manager. Departments are business units, technicians can only edit requests they own, purchase cost is hidden with column security, and history and audit rows are append-only.
 
-**Overview:** availability, open requests, critical alerts, overdue PM, completion, PM compliance and MTTR, with equipment status by department.
+The Power BI model has DAX measures, five report pages and row-level security by department. It can build from Dataverse or, without an environment, from the sample CSVs. The sample data is one year of a fictional 10-department hospital (130 devices, 14 technicians, 332 requests, plus costs, parts, approvals and notifications), generated by replaying the business rules. There's no patient data. Python scripts create the schema, roles and data through the Dataverse Web API, with a dry-run mode.
+
+### Screenshots
+
+These are from Power BI Desktop, built from the sample CSVs in `data/` (`powerbi/SmartMedical.pbip`). Since the app and flows aren't deployed yet, there are no app screenshots.
+
+The overview page: availability, open requests, critical alerts, overdue PM, completion, PM compliance and MTTR, with equipment status by department.
 
 ![Power BI overview page](docs/screenshots/powerbi-overview.png)
 
-**Breakdowns:** breakdowns by month with a 3-month average, by equipment category and by root cause.
+Breakdowns by month with a 3-month average, by equipment category and by root cause:
 
 ![Power BI breakdowns page](docs/screenshots/powerbi-breakdowns.png)
 
@@ -63,17 +51,6 @@ Power BI Desktop, built from the sample CSVs in `data/` (`powerbi/SmartMedical.p
 
 </details>
 
-## Tech Stack
-
-| Layer | Technology |
-|---|---|
-| App | Power Apps canvas app (Power Fx, `.pa.yaml` source) |
-| Data | Microsoft Dataverse: 13 tables, 18 choices, alternate keys, business rules, environment variables |
-| Automation | Power Automate cloud flows with the Dataverse, Office 365 Outlook, Microsoft Teams and Approvals connectors |
-| Analytics | Power BI (Power Query M, DAX, row-level security) |
-| Security | Dataverse security roles, business units, owner teams, column security |
-| Tooling | Python 3.10+ (PyYAML), Dataverse Web API, pytest, ruff, GitHub Actions |
-
 ## Architecture
 
 ```mermaid
@@ -87,9 +64,9 @@ flowchart LR
     DV --> PBI[Power BI]
 ```
 
-Everything that should happen because a row changed runs in flows on Dataverse triggers, so it behaves the same whether the change came from the app, the API or an import. Scheduled flows cover time-based work. The request lifecycle, the flow table and the security model are in [docs/architecture.md](docs/architecture.md); every table and column is in [docs/data-model.md](docs/data-model.md).
+Anything that should happen because a row changed runs in a flow on a Dataverse trigger, so it behaves the same whether the change came from the app, the API or an import. Scheduled flows handle the time-based work. The request lifecycle, the flow table and the security model are in [docs/architecture.md](docs/architecture.md), and every table and column is in [docs/data-model.md](docs/data-model.md).
 
-### Project Structure
+Built with a Power Apps canvas app (Power Fx, `.pa.yaml` source), Dataverse (13 tables, 18 choices, alternate keys, business rules, environment variables), Power Automate cloud flows using the Dataverse, Office 365 Outlook, Microsoft Teams and Approvals connectors, and Power BI (Power Query M, DAX, row-level security). The tooling is Python 3.10+ with PyYAML, the Dataverse Web API, pytest, ruff and GitHub Actions.
 
 ```text
 smart-medical-equipment-management/
@@ -108,23 +85,21 @@ smart-medical-equipment-management/
 └── docs/                  # architecture, data model, deployment guide, testing, blockers
 ```
 
-### Design decisions and trade-offs
+### Why it's built this way
 
-- **Rules written once.** Without a tenant, the logic in flows and Power Fx cannot be unit tested, so it lives first in Python, and the tests check the flows and the sample data against it.
-- **Flows generated from code.** The same helpers build every Try/Catch, retry policy and dedupe step, and choice values come from the schema, so they cannot drift. CI fails if the committed JSON is stale.
-- **Dedupe by alternate key.** A Notifications row with a unique key is created before anything is sent; a repeated trigger fails on the key and stops quietly, and the table doubles as a send log.
-- **Approvals in two flows.** One flow collects the decision and another applies it, so a decision made in the app, Outlook or Teams takes the same path.
-- **Low-code only.** No plug-ins or PCF controls, so a Power Platform maker can maintain it.
+Without a tenant there's no way to unit test logic that lives in flows and Power Fx. So the business rules are written once in Python (`smem/rules.py`), and the tests check the flows and the sample data against that reference.
 
-## Getting Started
+The flows are generated from code. The same helpers build every Try/Catch, retry policy and dedupe step, and choice values are read from the schema, so the ten flows can't drift apart. CI fails if the committed JSON is out of date.
 
-### Prerequisites
+Duplicate sends are prevented with an alternate key. Before anything is sent, a Notifications row with a unique key is created. A repeated trigger fails on that key and stops quietly, and the table doubles as a send log.
 
-- Python 3.10 to 3.13
-- To deploy: a Power Platform environment with Dataverse (the free [Power Apps Developer Plan](https://learn.microsoft.com/power-platform/developer/plan) works, with a work or school account), Microsoft 365 for Outlook, Teams and Approvals, and the Azure CLI
-- For the report: Power BI Desktop (free, Windows)
+Approvals are split across two flows: one collects the decision and the other applies it, so a decision from the app, Outlook or Teams takes the same path.
 
-### Installation
+It's deliberately low-code, with no plug-ins or PCF controls, so a Power Platform maker can keep it running.
+
+## Running it
+
+You need Python 3.10 to 3.13. To deploy, you also need a Power Platform environment with Dataverse (the free [Power Apps Developer Plan](https://learn.microsoft.com/power-platform/developer/plan) works with a work or school account), Microsoft 365 for Outlook, Teams and Approvals, and the Azure CLI. For the report you need Power BI Desktop (free, Windows only).
 
 ```bash
 git clone https://github.com/jafersathikb48/smart-medical-equipment-management.git
@@ -135,9 +110,27 @@ pip install -r requirements.txt
 python -m pytest -q
 ```
 
-### Configuration
+### Opening the report without an environment
 
-The flows read these environment variables (all are in `dataverse/schema.yaml`):
+Clone to `C:\projects\smart-medical-equipment-management`, open `powerbi/SmartMedical.pbip` in Power BI Desktop and click **Refresh**. It loads the sample CSVs from `data/`. If you cloned somewhere else, change the `CsvFolder` parameter (Transform data > Edit parameters). More in [powerbi/csv-quickstart.md](powerbi/csv-quickstart.md).
+
+With the sample data, the report should show the values in [docs/expected-kpis.md](docs/expected-kpis.md): availability 89.1%, 22 open requests, 7 critical alerts, 15 overdue PM, completion rate 93.3%, PM compliance 98.6% and MTTR 28.9 h. Overdue PM depends on today's date, so it goes up as the sample data gets older.
+
+### Deploying to an environment
+
+The full steps are in [docs/deployment-guide.md](docs/deployment-guide.md). In short:
+
+```bash
+az login --allow-no-subscriptions
+export DATAVERSE_TOKEN=$(az account get-access-token --resource https://<org>.crm.dynamics.com --query accessToken -o tsv)
+python scripts/deploy_schema.py --url https://<org>.crm.dynamics.com
+python scripts/deploy_security.py --url https://<org>.crm.dynamics.com
+python scripts/load_sample_data.py --url https://<org>.crm.dynamics.com
+```
+
+Each script takes `--dry-run`. After that, paste the screens into Power Apps Studio, import the flows with their connection references, and turn the flows on once the data is loaded.
+
+The flows read these environment variables (all defined in `dataverse/schema.yaml`):
 
 | Variable | Default | Purpose |
 |---|---|---|
@@ -150,60 +143,33 @@ The flows read these environment variables (all are in `dataverse/schema.yaml`):
 | `sme_TeamsGroupId`, `sme_TeamsChannelId` | | Team and channel for alerts and reports |
 | `sme_AppUrl` | | Play URL of the canvas app, used in messages |
 
-## Usage
-
-**Deploy to an environment** (full steps in [docs/deployment-guide.md](docs/deployment-guide.md)):
+### Other commands
 
 ```bash
-az login --allow-no-subscriptions
-export DATAVERSE_TOKEN=$(az account get-access-token --resource https://<org>.crm.dynamics.com --query accessToken -o tsv)
-python scripts/deploy_schema.py --url https://<org>.crm.dynamics.com
-python scripts/deploy_security.py --url https://<org>.crm.dynamics.com
-python scripts/load_sample_data.py --url https://<org>.crm.dynamics.com
+python scripts/generate_sample_data.py --today 2027-01-15 --seed 7   # sample data for another date
+python scripts/kpi_report.py --today 2027-01-15                      # recompute the expected KPIs
+python flows/build_flows.py                                          # rebuild the flow definitions
+python scripts/build_schema_docs.py                                  # rebuild the data model page
+python scripts/build_powerbi_model.py                                # rebuild the Power BI model after changing a query or measure
+python scripts/build_powerbi_report.py                               # rebuild the Power BI report pages
 ```
 
-Then paste the screens into Power Apps Studio, import the flows with their connection references, and turn the flows on after the data is loaded. Each of the three scripts accepts `--dry-run`.
+## Tests
 
-**Open the Power BI report without an environment:** clone to `C:\projects\smart-medical-equipment-management`, open `powerbi/SmartMedical.pbip` in Power BI Desktop and select **Refresh**. It loads the sample CSVs in `data/`. For another folder, change the `CsvFolder` parameter (Transform data > Edit parameters). [powerbi/csv-quickstart.md](powerbi/csv-quickstart.md) has the details.
+`python -m pytest` runs 210 tests. They cover the business rules, the schema and security roles, and every flow (action references, retry policies, error handling, duplicate protection, and columns and choice values checked against the schema). They also check the sample data's integrity, the canvas app source, the deployment plan, the Dataverse client, the KPIs and the Power BI row-level security roles, and that every JSON, YAML and CSV file in the repo parses.
 
-**Other commands:**
-
-| Task | Command |
-|---|---|
-| Regenerate sample data for another date | `python scripts/generate_sample_data.py --today 2027-01-15 --seed 7` |
-| Recompute the expected KPI values | `python scripts/kpi_report.py --today 2027-01-15` |
-| Rebuild the flow definitions after a change | `python flows/build_flows.py` |
-| Rebuild the data model page | `python scripts/build_schema_docs.py` |
-| Rebuild the Power BI model after changing a query or measure | `python scripts/build_powerbi_model.py` |
-| Rebuild the Power BI report pages | `python scripts/build_powerbi_report.py` |
-
-With the sample data, the report shows the values in [docs/expected-kpis.md](docs/expected-kpis.md): availability 89.1%, 22 open requests, 7 critical alerts, 15 overdue PM, completion rate 93.3%, PM compliance 98.6% and MTTR 28.9 h. Overdue PM depends on today's date, so it grows as the sample data ages.
-
-## Testing
-
-`python -m pytest` runs 210 tests:
-
-- the business rules;
-- the schema and security roles;
-- every flow: action references, retry policies, error handling, duplicate protection, and columns and choice values against the schema;
-- the integrity of the sample data;
-- the canvas app source;
-- the deployment plan, the Dataverse client, the KPIs and the Power BI row-level security roles;
-- that every JSON, YAML and CSV file in the repository parses.
-
-GitHub Actions lints the code with ruff, runs the tests on Python 3.10 to 3.13, and fails if the generated flows, docs, Power BI project or sample data are out of date. What these tests cannot cover, and the 14-step test plan for a live environment, are in [docs/testing.md](docs/testing.md).
+GitHub Actions lints with ruff, runs the tests on Python 3.10 to 3.13, and fails if the generated flows, docs, Power BI project or sample data are out of date. What the tests can't cover, plus a 14-step test plan for a live environment, is in [docs/testing.md](docs/testing.md).
 
 ## Limitations
 
-- **The app and flows are not deployed or run in a tenant yet.** They are complete as source and checked statically, but have not been imported, compiled or executed. The Power BI report runs in Power BI Desktop on the sample CSVs and is not yet connected to Dataverse. See [docs/blockers.md](docs/blockers.md).
-- Three computed columns and seven business rules are created by hand in the maker portal; the deployment guide lists them.
-- Equipment status is what people and flows record; nothing reads from the devices.
-- Not a medical device and has no clinical validation. All hospitals, people, manufacturers and equipment in the sample data are fictional, and no patient data is stored.
+The app and flows haven't been deployed or run in a tenant yet. They're complete as source and checked statically, but they haven't been imported, compiled or executed. The Power BI report runs in Desktop on the sample CSVs and isn't connected to Dataverse yet. [docs/blockers.md](docs/blockers.md) has the details.
+
+Three computed columns and seven business rules have to be created by hand in the maker portal; the deployment guide lists them.
+
+Equipment status is whatever people and flows record. Nothing reads from the devices themselves.
+
+This isn't a medical device and has no clinical validation. Every hospital, person, manufacturer and piece of equipment in the sample data is fictional, and no patient data is stored.
 
 ## License
 
-Released under the [MIT License](LICENSE).
-
-## Author
-
-**Jafer Sathik B** · [@jafersathikb48](https://github.com/jafersathikb48)
+[MIT](LICENSE). Made by [Jafer Sathik B](https://github.com/jafersathikb48).

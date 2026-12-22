@@ -1,6 +1,6 @@
 # Testing
 
-## What was tested, and how
+## Automated tests
 
 Everything below runs offline with `python -m pytest`. None of it runs in a
 Power Platform tenant; what that leaves untested is listed in
@@ -45,7 +45,7 @@ Run against a placeholder URL with `--dry-run`, so no request left the machine:
 - The flow JSON was reviewed against the Logic Apps workflow definition
   language for action types, `runAfter`, scopes, `Until` limits and the
   approval timeout.
-- **Power BI report, 19 December 2026.** `powerbi/SmartMedical.pbip` was opened
+- Power BI report, 19 December 2026: `powerbi/SmartMedical.pbip` was opened
   in Power BI Desktop 2.161 and refreshed from the sample CSVs. All 9 tables
   loaded without errors. With no slicers set, the Overview cards showed 129
   equipment, 89.1% availability, 22 open requests, 7 critical alerts, 93.3%
