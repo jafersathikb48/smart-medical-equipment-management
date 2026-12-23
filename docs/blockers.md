@@ -37,6 +37,4 @@ deployment scripts in dry-run mode, and the 210 automated tests.
 
 - This is not a medical device and has no clinical validation. It records
   maintenance of equipment; it does not read from devices or affect patient
-  care. No patient data is stored or needed.
-- All organisations, people, manufacturers and devices in the sample data
-  are fictional.
+  care.

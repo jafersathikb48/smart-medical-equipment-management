@@ -154,7 +154,7 @@ def test_notification_dedupe_keys_unique(data):
 
 
 def test_no_patient_or_real_contact_data(data):
-    """Only the fictional example domain, no phone numbers outside the demo range, no patient fields."""
+    """Only the example domain, no phone numbers outside the demo range, no patient fields."""
     text = "\n".join(",".join(r.values()) for rows in data.values() for r in rows)
     emails = set(re.findall(r"[\w.]+@[\w.]+", text))
     assert emails and all(e.endswith("@contosohospital.example") for e in emails)

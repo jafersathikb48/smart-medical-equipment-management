@@ -1,8 +1,7 @@
 """Generate the demonstration data set.
 
-Writes one CSV per Dataverse table to data/. The data covers one fictional hospital
-("Contoso Hospital") over the twelve months before --today. Manufacturers,
-models, people and email addresses are invented; there is no patient data.
+Writes one CSV per Dataverse table to data/. The data covers one hospital
+("Contoso Hospital") over the twelve months before --today.
 
 Requests are replayed in time order through smem.rules, so technician
 assignment, due dates, escalation levels, approvals and equipment status in
