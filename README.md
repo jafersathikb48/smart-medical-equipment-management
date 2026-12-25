@@ -1,6 +1,6 @@
 # Smart Medical Equipment Management
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow?style=flat-square)](LICENSE) ![Power Apps](https://img.shields.io/badge/Power%20Apps-Canvas-742774?style=flat-square&logo=powerapps&logoColor=white) ![Dataverse](https://img.shields.io/badge/Dataverse-13%20tables-0B556A?style=flat-square) ![Power Automate](https://img.shields.io/badge/Power%20Automate-10%20flows-0066FF?style=flat-square&logo=powerautomate&logoColor=white) ![Power BI](https://img.shields.io/badge/Power%20BI-DAX-F2C811?style=flat-square&logo=powerbi&logoColor=black) ![Python](https://img.shields.io/badge/Python-3.10--3.13-3776AB?style=flat-square&logo=python&logoColor=white) [![Tests](https://img.shields.io/github/actions/workflow/status/jafersathikb48/smart-medical-equipment-management/tests.yml?branch=main&style=flat-square&logo=githubactions&logoColor=white&label=Tests)](https://github.com/jafersathikb48/smart-medical-equipment-management/actions/workflows/tests.yml) ![Status](https://img.shields.io/badge/Status-in%20development-orange?style=flat-square)
+[![CI](https://img.shields.io/github/actions/workflow/status/jafersathikb48/smart-medical-equipment-management/tests.yml?branch=main&style=flat-square&label=CI)](https://github.com/jafersathikb48/smart-medical-equipment-management/actions/workflows/tests.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow?style=flat-square)](LICENSE) ![Power Apps](https://img.shields.io/badge/Power%20Apps-Canvas-742774?style=flat-square&logo=powerapps&logoColor=white) ![Dataverse](https://img.shields.io/badge/Dataverse-13%20tables-0B556A?style=flat-square) ![Power Automate](https://img.shields.io/badge/Power%20Automate-10%20flows-0066FF?style=flat-square&logo=powerautomate&logoColor=white) ![Power BI](https://img.shields.io/badge/Power%20BI-DAX-F2C811?style=flat-square&logo=powerbi&logoColor=black) ![Python](https://img.shields.io/badge/Python-3.10--3.13-3776AB?style=flat-square&logo=python&logoColor=white) ![Status](https://img.shields.io/badge/Status-in%20development-orange?style=flat-square)
 
 Hospital equipment maintenance on Microsoft Power Platform. Staff report breakdowns in a canvas app, a flow assigns the right technician by skill, shift and workload, late critical work gets escalated, and expensive repairs go through approvals. It all runs on Dataverse with role-based security, and Power BI shows the KPIs.
 
@@ -8,7 +8,9 @@ In a lot of hospitals, a broken infusion pump or ventilator gets reported by pho
 
 **Where it stands:** 210 automated tests pass, and the Power BI report runs in Power BI Desktop on the sample data. The app and flows haven't been deployed to a Power Platform tenant yet. [docs/blockers.md](docs/blockers.md) lists what that leaves unverified.
 
-## How it works
+<img src="docs/screenshots/powerbi-overview.png" alt="Power BI overview page showing availability, open requests, critical alerts, overdue maintenance and equipment status by department">
+
+## What it does
 
 A staff member reports a breakdown in the app. If the device already has an open request, the new one is caught as a duplicate. Within seconds a flow picks a technician and messages them in Teams and Outlook. It prefers a primary skill over a secondary one, requires the technician to be on shift for critical work and below capacity, and then goes for the fewest open requests and highest certification. Workload is always recounted from open work rather than incremented, so it can't drift.
 
@@ -30,11 +32,7 @@ The Power BI model has DAX measures, five report pages and row-level security by
 
 ### Screenshots
 
-These are from Power BI Desktop, built from the sample CSVs in `data/` (`powerbi/SmartMedical.pbip`). Since the app and flows aren't deployed yet, there are no app screenshots.
-
-The overview page: availability, open requests, critical alerts, overdue PM, completion, PM compliance and MTTR, with equipment status by department.
-
-![Power BI overview page](docs/screenshots/powerbi-overview.png)
+The overview page at the top and the pages below are from Power BI Desktop, built from the sample CSVs in `data/` (`powerbi/SmartMedical.pbip`). Since the app and flows aren't deployed yet, there are no app screenshots.
 
 Breakdowns by month with a 3-month average, by equipment category and by root cause:
 
@@ -51,7 +49,7 @@ Breakdowns by month with a 3-month average, by equipment category and by root ca
 
 </details>
 
-## Architecture
+## How it works
 
 ```mermaid
 flowchart LR
